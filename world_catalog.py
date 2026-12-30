@@ -103,6 +103,7 @@ def render(index):
         elif motion=="sail": dx=95*m;dy=7*math.sin(m*3)
         elif motion=="fall": dy=min(300,70*m);dx=25*math.sin(m*2)
         elif motion=="fly": dy=-100*m;dx=40*m
+        if name=="Butterfly": dx=110*m;dy=-115*m
         elif motion=="drift": dx=65*m
         elif motion=="orbit": dx=30*math.sin(m);dy=12*math.sin(m*2)
         im=Image.new("RGB",(720,1280),"#faf8ef");d=ImageDraw.Draw(im)
@@ -112,7 +113,11 @@ def render(index):
         for col,p in parts:
             n=len(p); k=max(0,min(n,int(reveal-offset)));offset+=n
             if k<2: continue
-            q=p.copy();q[:,0]+=dx;q[:,1]+=dy
+            q=p.copy()
+            if name=="Butterfly" and m>0 and offset<=sum(len(z) for _,z in parts[:2]):
+                flap=1-.78*(.5-.5*math.cos(m*math.tau*3.5))*min(1,m*4)
+                q[:,0]=360+(q[:,0]-360)*flap
+            q[:,0]+=dx;q[:,1]+=dy
             if motion=="sway": q[:,0]+=12*math.sin(m*2)*np.clip((850-q[:,1])/450,0,1)
             if motion in ("still","glow") and m:
                 # Stationary objects receive moving light, not unrealistic locomotion.
