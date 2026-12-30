@@ -14,7 +14,7 @@ concurrency:
   group: tiktok-publishing
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -30,7 +30,24 @@ jobs:
         env:
           TOPIC: ${{ inputs.topic || 'auto' }}
         run: |
-          if [ "$TOPIC" = auto ] || [ "$TOPIC" = flower ]; then
+          if [ "$TOPIC" = auto ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          from world_catalog import CAT
+          p=Path("world_history.json")
+          used=set(json.loads(p.read_text())) if p.exists() else set()
+          # Exclude topics already published or queued in earlier versions.
+          used.update(["Flower","Rocket","Rabbit"])
+          choices=[(i,name) for i,(name,_,_) in enumerate(CAT) if name not in used]
+          if not choices:
+              raise SystemExit("Catalog exhausted: add new topics before publishing again.")
+          i,name=choices[0]
+          Path("selected_topic.txt").write_text(name)
+          Path("selected_index.txt").write_text(str(i))
+          PY
+            python world_catalog.py "$(cat selected_index.txt)"
+          elif [ "$TOPIC" = flower ]; then
             FLOWER_SEED="$GITHUB_RUN_ID" python flower_v11.py
             mv flower_v11.mp4 video.mp4
             mv flower_caption.txt caption.txt
@@ -53,6 +70,24 @@ jobs:
       - name: Premium technical quality gate
         if: github.event_name == 'schedule'
         run: python quality_gate.py video.mp4
+      - name: Reserve unique topic before publishing
+        if: github.event_name == 'schedule' && github.run_attempt == 1
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("world_history.json")
+          used=set(json.loads(p.read_text())) if p.exists() else set()
+          name=Path("selected_topic.txt").read_text()
+          if name in used: raise SystemExit("Duplicate topic")
+          used.add(name)
+          p.write_text(json.dumps(sorted(used),indent=2)+"\n")
+          PY
+          git config user.name "world-animation-bot"
+          git config user.email "world-animation-bot@users.noreply.github.com"
+          git add world_history.json
+          git commit -m "Reserve unique animation topic"
+          git push origin HEAD:main
       - name: Queue scheduled video in Buffer
         if: github.event_name == 'schedule' && github.run_attempt == 1
         env:
