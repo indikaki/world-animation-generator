@@ -1,0 +1,38 @@
+name: Daily cartoon renders
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        type: choice
+        options: [flower, rocket, rain]
+        default: flower
+  schedule:
+    - cron: '30 2 * * *'
+    - cron: '30 7 * * *'
+    - cron: '30 13 * * *'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install Pillow
+      - name: Render
+        env:
+          TOPIC: ${{ inputs.topic || (github.event.schedule == '30 2 * * *' && 'flower') || (github.event.schedule == '30 7 * * *' && 'rocket') || 'rain' }}
+        run: |
+          python render.py --topic "$TOPIC"
+          printf '%s\n' "Learn about $TOPIC! #Education #Drawing #Animation" > caption.txt
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate -of json video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-${{ github.run_id }}
+          path: |
+            video.mp4
+            caption.txt
