@@ -1,0 +1,48 @@
+name: Render and queue one improved flower
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_single_post:
+        description: "Type QUEUE_ONE to upload exactly one new flower video"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: flower-v11-single-post
+  cancel-in-progress: false
+jobs:
+  render-and-queue:
+    if: inputs.confirm_single_post == 'QUEUE_ONE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install Pillow numpy
+      - name: Check renderer syntax
+        run: python -m py_compile flower_v11.py publish.py
+      - name: Render flower
+        run: python flower_v11.py
+      - name: Verify video
+        run: |
+          ffmpeg -v error -xerror -i flower_v11.mp4 -f null -
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=s=x:p=0 flower_v11.mp4)" = "720"
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=s=x:p=0 flower_v11.mp4)" = "1280"
+          test "$(ffprobe -v error -show_entries format=duration -of csv=p=0 flower_v11.mp4 | cut -d. -f1)" -ge 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: improved-flower-v11
+          path: |
+            flower_v11.mp4
+            flower_caption.txt
+      - name: Queue exactly one video in Buffer
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python publish.py flower_v11.mp4 "$(cat flower_caption.txt)"
