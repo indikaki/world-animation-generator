@@ -57,7 +57,7 @@ jobs:
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Queue scheduled video in Buffer
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && github.run_attempt == 1
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python publish.py video.mp4 "$(cat caption.txt)"
