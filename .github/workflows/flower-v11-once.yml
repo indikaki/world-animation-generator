@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: flower-v11-single-post
+  group: tiktok-publishing
   cancel-in-progress: false
 jobs:
   render-and-queue:
@@ -29,7 +29,7 @@ jobs:
       - name: Check renderer syntax
         run: python -m py_compile flower_v11.py publish.py
       - name: Render flower
-        run: python flower_v11.py
+        run: FLOWER_SEED="$GITHUB_RUN_ID" python flower_v11.py
       - name: Verify video
         run: |
           ffmpeg -v error -xerror -i flower_v11.mp4 -f null -
@@ -42,7 +42,10 @@ jobs:
           path: |
             flower_v11.mp4
             flower_caption.txt
+      - name: Technical quality gate
+        run: python quality_gate.py flower_v11.mp4
       - name: Queue exactly one video in Buffer
+        if: github.run_attempt == 1
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python publish.py flower_v11.mp4 "$(cat flower_caption.txt)"
