@@ -4,8 +4,8 @@ on:
     inputs:
       topic:
         type: choice
-        options: [flower, rocket, rain]
-        default: flower
+        options: [auto, flower, rocket, rain]
+        default: auto
   schedule:
     - cron: '30 2 * * *'
     - cron: '30 7 * * *'
@@ -28,10 +28,16 @@ jobs:
       - run: pip install Pillow
       - name: Render
         env:
-          TOPIC: ${{ inputs.topic || (github.event.schedule == '30 2 * * *' && 'flower') || (github.event.schedule == '30 7 * * *' && 'rocket') || 'rain' }}
+          TOPIC: ${{ inputs.topic || 'auto' }}
         run: |
-          python render.py --topic "$TOPIC"
-          printf '%s\n' "Learn about $TOPIC! #Education #Drawing #Animation" > caption.txt
+          if [ "$TOPIC" = auto ]; then
+            python scene_engine.py --seed "$GITHUB_RUN_NUMBER"
+          else
+            python render.py --topic "$TOPIC"
+          fi
+          if [ "$TOPIC" != auto ]; then
+            printf '%s\n' "Learn about $TOPIC! #Education #Drawing #Animation" > caption.txt
+          fi
           ffprobe -v error -show_entries stream=width,height,r_frame_rate -of json video.mp4
       - uses: actions/upload-artifact@v4
         with:
