@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: pip install Pillow numpy
+      - run: pip install Pillow numpy cairosvg
       - name: Render
         env:
           TOPIC: ${{ inputs.topic || 'auto' }}
@@ -41,12 +41,17 @@ jobs:
           used.update(["Flower","Rocket","Rabbit"])
           choices=[(i,name) for i,(name,_,_) in enumerate(CAT) if name not in used]
           if not choices:
-              raise SystemExit("Catalog exhausted: add new topics before publishing again.")
+              Path("selected_index.txt").write_text("web")
+              raise SystemExit(0)
           i,name=choices[0]
           Path("selected_topic.txt").write_text(name)
           Path("selected_index.txt").write_text(str(i))
           PY
-            python world_catalog.py "$(cat selected_index.txt)"
+            if [ "$(cat selected_index.txt)" = web ]; then
+              python web_catalog.py
+            else
+              python world_catalog.py "$(cat selected_index.txt)"
+            fi
           elif [ "$TOPIC" = flower ]; then
             FLOWER_SEED="$GITHUB_RUN_ID" python flower_v11.py
             mv flower_v11.mp4 video.mp4
@@ -81,6 +86,8 @@ jobs:
           name=Path("selected_topic.txt").read_text()
           if name in used: raise SystemExit("Duplicate topic")
           used.add(name)
+          if Path("selected_svg.txt").exists():
+              used.add(Path("selected_svg.txt").read_text())
           p.write_text(json.dumps(sorted(used),indent=2)+"\n")
           PY
           git config user.name "world-animation-bot"
