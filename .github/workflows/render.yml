@@ -25,13 +25,22 @@ jobs:
         with:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: pip install Pillow
+      - run: pip install Pillow numpy
       - name: Render
         env:
           TOPIC: ${{ inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = auto ]; then
-            python scene_engine.py --seed "$GITHUB_RUN_NUMBER"
+            slot=$((GITHUB_RUN_NUMBER % 10))
+            case "$slot" in
+              0) python rabbit_v11.py; echo 'Little Rabbit #Drawing #Education #Animation' > caption.txt ;;
+              1|2|3)
+                topics=(flower rocket rain)
+                topic="${topics[$((slot-1))]}"
+                python render.py --topic "$topic"
+                echo "Learn about $topic! #Drawing #Education #Animation" > caption.txt ;;
+              *) python scene_engine.py --seed "$((slot-4))" ;;
+            esac
           else
             python render.py --topic "$TOPIC"
           fi
