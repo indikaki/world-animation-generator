@@ -1,0 +1,59 @@
+name: Render and queue one butterfly
+on:
+  workflow_dispatch:
+concurrency:
+  group: tiktok-publishing
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install Pillow numpy
+      - name: Render butterfly
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from world_catalog import CAT, render
+          p=Path("world_history.json")
+          used=set(json.loads(p.read_text())) if p.exists() else set()
+          if "Butterfly" in used: raise SystemExit("Already reserved")
+          render(next(i for i,(n,_,_) in enumerate(CAT) if n=="Butterfly"))
+          PY
+      - run: ffmpeg -v error -xerror -i video.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: butterfly-video
+          path: |
+            video.mp4
+            caption.txt
+      - run: python quality_gate.py video.mp4
+      - name: Reserve topic
+        if: github.run_attempt == 1
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("world_history.json")
+          used=set(json.loads(p.read_text())) if p.exists() else set()
+          if "Butterfly" in used: raise SystemExit("Duplicate")
+          p.write_text(json.dumps(sorted(used | {"Butterfly"}),indent=2)+"\n")
+          PY
+          git config user.name world-animation-bot
+          git config user.email world-animation-bot@users.noreply.github.com
+          git add world_history.json
+          git commit -m "Reserve butterfly topic"
+          git push origin HEAD:main
+      - name: Queue one video
+        if: github.run_attempt == 1
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python publish.py video.mp4 "$(cat caption.txt)"
