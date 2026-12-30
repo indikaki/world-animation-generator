@@ -1,0 +1,34 @@
+name: Buffer connection check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Buffer and TikTok
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        shell: python
+        run: |
+          import os, json, urllib.request
+          key = os.environ.get("BUFFER_API_KEY")
+          if not key:
+              raise SystemExit("BUFFER_API_KEY is missing")
+          def query(q):
+              req = urllib.request.Request("https://api.buffer.com", data=json.dumps({"query": q}).encode(), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  result = json.load(response)
+              if result.get("errors"):
+                  raise SystemExit("Buffer GraphQL query failed")
+              return result["data"]
+          orgs = query("query { account { organizations { id } } }")["account"]["organizations"]
+          count = 0
+          for org in orgs:
+              channels = query("query { channels(input: { organizationId: " + json.dumps(org["id"]) + " }) { id service } }")["channels"]
+              count += sum(str(c["service"]).lower() == "tiktok" for c in channels)
+          print("Buffer authentication successful")
+          print("TikTok channels found:", count)
+          if not count:
+              raise SystemExit("Connect a TikTok channel in Buffer")
