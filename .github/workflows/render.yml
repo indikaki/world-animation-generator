@@ -4,7 +4,7 @@ on:
     inputs:
       topic:
         type: choice
-        options: [auto, flower, rocket, rain]
+        options: [auto, flower, rabbit, rocket, rain]
         default: auto
   schedule:
     - cron: '30 2 * * *'
@@ -30,22 +30,16 @@ jobs:
         env:
           TOPIC: ${{ inputs.topic || 'auto' }}
         run: |
-          if [ "$TOPIC" = auto ]; then
-            slot=$((GITHUB_RUN_NUMBER % 10))
-            case "$slot" in
-              0) python rabbit_v11.py; echo 'Little Rabbit #Drawing #Education #Animation' > caption.txt ;;
-              1|2|3)
-                topics=(flower rocket rain)
-                topic="${topics[$((slot-1))]}"
-                python render.py --topic "$topic"
-                echo "Learn about $topic! #Drawing #Education #Animation" > caption.txt ;;
-              *) python scene_engine.py --seed "$((slot-4))" ;;
-            esac
+          if [ "$TOPIC" = auto ] || [ "$TOPIC" = flower ]; then
+            FLOWER_SEED="$GITHUB_RUN_ID" python flower_v11.py
+            mv flower_v11.mp4 video.mp4
+            mv flower_caption.txt caption.txt
+          elif [ "$TOPIC" = rabbit ]; then
+            python rabbit_v11.py
+            echo 'Little Rabbit #Drawing #Education #Animation' > caption.txt
           else
             python render.py --topic "$TOPIC"
-          fi
-          if [ "$TOPIC" != auto ]; then
-            printf '%s\n' "Learn about $TOPIC! #Education #Drawing #Animation" > caption.txt
+            echo "Learn about $TOPIC! #Drawing #Education #Animation" > caption.txt
           fi
           ffprobe -v error -show_entries stream=width,height,r_frame_rate -of json video.mp4
       - uses: actions/upload-artifact@v4
@@ -56,6 +50,9 @@ jobs:
             caption.txt
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
+      - name: Premium technical quality gate
+        if: github.event_name == 'schedule'
+        run: python quality_gate.py video.mp4
       - name: Queue scheduled video in Buffer
         if: github.event_name == 'schedule' && github.run_attempt == 1
         env:
