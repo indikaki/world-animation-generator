@@ -42,7 +42,7 @@ PATHS=make_paths()
 def gradient_color(base, x, y, shade):
     # Warm highlight near top-left and gentle edge shading.
     light=max(0,min(1,0.18-(y%1280)/9000-(x%720)/18000))
-    return tuple(int(max(0,min(255,v*(0.88+light+0.10*shade))) for v in base)
+    return tuple(int(max(0,min(255,v*(0.88+light+0.10*shade)))) for v in base)
 def draw_frame(t):
     im=Image.new("RGB",(W,H),BG); d=ImageDraw.Draw(im)
     font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",28)
