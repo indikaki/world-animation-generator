@@ -1,4 +1,4 @@
-name: Daily cartoon renders
+name: Daily cartoon renders and TikTok queue
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,9 @@ on:
     - cron: '30 2 * * *'
     - cron: '30 7 * * *'
     - cron: '30 13 * * *'
+concurrency:
+  group: tiktok-publishing
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -36,3 +39,10 @@ jobs:
           path: |
             video.mp4
             caption.txt
+      - name: Validate video
+        run: ffmpeg -v error -xerror -i video.mp4 -f null -
+      - name: Queue scheduled video in Buffer
+        if: github.event_name == 'schedule'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python publish.py video.mp4 "$(cat caption.txt)"
