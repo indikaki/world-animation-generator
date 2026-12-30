@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: pip install Pillow numpy cairosvg
+      - run: pip install Pillow numpy cairosvg opencv-python-headless
       - name: Render
         env:
           TOPIC: ${{ inputs.topic || 'auto' }}
