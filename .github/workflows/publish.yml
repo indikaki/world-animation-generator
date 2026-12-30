@@ -1,0 +1,36 @@
+name: Publish two cartoons to TikTok
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tiktok-publishing
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install Pillow
+      - name: Render and validate both videos
+        run: |
+          for topic in flower rocket; do
+            python render.py --topic "$topic"
+            mv video.mp4 "$topic.mp4"
+            ffmpeg -v error -xerror -i "$topic.mp4" -f null -
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publishing-videos
+          path: '*.mp4'
+      - name: Queue videos in Buffer
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          python publish.py flower.mp4 'Watch a flower come to life! #Drawing #Education #Animation'
+          python publish.py rocket.mp4 'Watch a rocket launch! #Space #Drawing #Animation'
