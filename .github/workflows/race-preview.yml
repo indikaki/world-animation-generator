@@ -37,10 +37,16 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ github.event.inputs.full_render }}" == "true" ]]; then
-            blender --background --threads 4 --python race_blender.py -- --full --output grand_prix_master.mp4
+            blender --background --python-exit-code 1 --threads 4 --python race_blender.py -- --full --output grand_prix_master.mp4
           else
-            blender --background --threads 2 --python race_blender.py -- --preview --output grand_prix_preview.mp4
+            blender --background --python-exit-code 1 --threads 2 --python race_blender.py -- --preview --output grand_prix_preview.mp4
           fi
+          if [[ -f grand_prix_master.mp4 ]]; then
+            test -s grand_prix_master.mp4
+          else
+            test -s grand_prix_preview.mp4
+          fi
+          test -s grand_prix.blend
       - name: Verify MP4 technical properties
         shell: bash
         run: |
