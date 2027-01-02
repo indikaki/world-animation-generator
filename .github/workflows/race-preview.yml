@@ -57,7 +57,8 @@ jobs:
           fi
           ffmpeg -v error -xerror -i "$VIDEO" -f null -
           python - "$VIDEO" "$EXPECTED_W" "$EXPECTED_H" "$EXPECTED_FPS" "$EXPECTED_DURATION" <<'PY'
-          import json, subprocess, sys\n          from fractions import Fraction
+          import json, subprocess, sys
+          from fractions import Fraction
           path,w,h,fps,duration=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),float(sys.argv[5])
           data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",path]))
           video=next(s for s in data["streams"] if s["codec_type"]=="video")
