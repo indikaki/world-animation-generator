@@ -15,3 +15,9 @@ Run `python simple_tutorial.py --topic whale` or omit the topic for the next unu
 The shared procedural catalog currently contains 34 reusable subjects across animals, nature, vehicles, household objects, food, weather and space. Run `python world_catalog.py --list` to inspect it, `python world_catalog.py --index 0` to render a specific subject, or `python world_catalog.py --index auto` to select the next unused subject from `world_history.json`. The output is a vertical H.264 MP4 plus a caption and `selected_topic.txt`.
 
 GitHub Actions supports a manual `catalog` preview (publishing remains off unless the queue option is explicitly enabled). Scheduled runs now use the catalog's next unused subject and retain the existing three daily schedule and Buffer queue. This is an extensible procedural library, not yet an unrestricted text-to-any-image generator: a genuinely new subject still needs reusable vector geometry added to the catalog. The automated technical gate checks the video; visual quality still needs sample-by-sample review.
+
+## Custom scene renderer
+
+`scene_renderer.py` renders a user-authored layered scene JSON using the same drawing, colouring, shading and animation phases. Scene points use normalized 0..1 coordinates, so the same design scales to the vertical video canvas. Each part has a name, colour and closed point path; optional keyframes animate individual parts. The JSON is checked by `validate_scene.py` before rendering.
+
+Run locally with `python scene_renderer.py --scene sample_scene.json`. In GitHub Actions, choose the manual `sample` topic for a preview-only butterfly sample. The renderer supports arbitrary designs once their vector parts and animation keyframes are described in scene JSON; it does not yet convert free-form text prompts or photographs into accurate vector artwork automatically.
