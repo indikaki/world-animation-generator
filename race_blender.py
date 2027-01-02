@@ -197,16 +197,16 @@ def main():
 
     # Infield details: pit lane boxes, paddock, grandstands, lights and trees.
     for i in range(5):
-        x=-2+i
-        cube("Pit garage",(x,-.4,.08),(.82,1.2,.32),chrome,.06)
-        cube("Pit garage door",(x,-.4,.255),(.63,.035,.22),glass,.015)
-    for x in (-7.0,7.0):
+        y=-2.0+i
+        cube("Pit garage",(0,y,.08),(.72,.82,.32),chrome,.06)
+        cube("Pit garage door",(0,y,.255),(.52,.035,.22),glass,.015)
+    for x in (-6.9,6.9):
         for y in (-5.8,-2.8,0,2.8,5.8):
             cylinder("Floodlight mast",(x,y,2.1),.075,4.2,chrome,vertices=24)
             cylinder("Floodlight head",(x,y,4.25),.22,.18,lamp,vertices=24)
     for y in (-5.6,-3.4,3.4,5.6):
         for side in (-1,1):
-            x=side*7.15
+            x=side*6.9
             cube("Spectator stand",(x,y,.2),(1.15,2.1,.42),blue if y>0 else red,.08)
             for row in range(3):
                 for j in range(5):
@@ -247,7 +247,7 @@ def main():
     cam=bpy.context.object
     cam.name="Vertical aerial broadcast camera"
     cam.data.type="ORTHO"
-    cam.data.ortho_scale=24.7
+    cam.data.ortho_scale=27.0
     bpy.context.scene.camera=cam
     cam.rotation_euler=(0,0,0)
 
