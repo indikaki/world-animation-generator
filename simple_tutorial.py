@@ -225,9 +225,9 @@ def race():
             path(prefix+" "+label+" tyre",f"M {cx-23} {y+82} C {cx-23} {y+66} {cx-11} {y+58} {cx} {y+58} C {cx+15} {y+58} {cx+24} {y+69} {cx+23} {y+83} C {cx+22} {y+98} {cx+10} {y+105} {cx-4} {y+103} C {cx-17} {y+102} {cx-24} {y+94} {cx-23} {y+82} Z",2,"#26333b",g,5)
             path(prefix+" "+label+" hub",f"M {cx-10} {y+82} C {cx-10} {y+75} {cx-5} {y+71} {cx} {y+71} C {cx+7} {y+71} {cx+11} {y+76} {cx+10} {y+83} C {cx+9} {y+90} {cx+4} {y+93} {cx-2} {y+92} C {cx-8} {y+91} {cx-11} {y+87} {cx-10} {y+82} Z",2,"#dbe3df",g,3)
             path(prefix+" "+label+" spokes",f"M {cx} {y+72} L {cx} {y+92} M {cx-9} {y+82} L {cx+9} {y+82} M {cx-7} {y+75} L {cx+7} {y+89} M {cx+7} {y+75} L {cx-7} {y+89}",2,"#dbe3df",wheel_group,3)
-    car("red",125,205,"#e75e58","#b9e3ec","#fff1d5")
-    car("blue",345,385,"#4e9fd0","#d4edf0","#f8d77c")
-    car("gold",565,565,"#e9b84f","#c9e6ec","#fff2d3")
+    car("red",120,205,"#e75e58","#b9e3ec","#fff1d5")
+    car("blue",300,385,"#4e9fd0","#d4edf0","#f8d77c")
+    car("gold",480,565,"#e9b84f","#c9e6ec","#fff2d3")
     return parts,["Draw the racing circuit","Sketch three streamlined race cars","Add windows, wheels and racing details"]
 
 CATALOG={"race":("Grand Prix Showdown",race), "whale":("Little whale",whale),"snail":("Garden snail",snail),
@@ -276,9 +276,9 @@ def motion(topic,p,group,t):
         p[:,1]+=7*math.sin(t*2.2)*fade
     elif group.startswith("race_"):
         lane=group.split("_")[1]
-        speed={"red":42,"blue":37,"gold":32}[lane]
+        speed={"red":30,"blue":25,"gold":20}[lane]
         if "_spoke_" in group:
-            wheel_x={"red":125+169,"blue":345+169,"gold":565+169}[lane] if "front" in group else {"red":125+49,"blue":345+49,"gold":565+49}[lane]
+            wheel_x={"red":120+169,"blue":300+169,"gold":480+169}[lane] if "front" in group else {"red":120+49,"blue":300+49,"gold":480+49}[lane]
             wheel_y={"red":205+82,"blue":385+82,"gold":565+82}[lane]
             p=rotate(p,(wheel_x,wheel_y),-t*5)
         p[:,0]+=speed*t
@@ -303,10 +303,14 @@ def variant(parts,edition,topic):
         result.append((part,fill,sx,sy))
     return result
 
+MANUAL_ONLY_TOPICS={"race"}
+
 def choose_topic(used):
     used={x.casefold() for x in used}
     for edition in range(1,100000):
         for key,(title,_) in CATALOG.items():
+            if key in MANUAL_ONLY_TOPICS:
+                continue
             name=title if edition==1 else f"{title} – design {edition}"
             if name.casefold() not in used and f"simple:{key}:{edition}" not in used:
                 return key,edition,name
