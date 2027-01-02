@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: grand-prix-preview-${{ github.sha }}
-  cancel-in-progress: false
+  group: grand-prix-preview
+  cancel-in-progress: true
 
 jobs:
   render:
