@@ -39,7 +39,9 @@ jobs:
         env:
           TOPIC: ${{ github.event_name == 'schedule' && 'catalog' || (github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale') || inputs.topic || 'auto' }}
         run: |
-          if [ "$TOPIC" = auto ]; then
+          if [ "$TOPIC" = catalog ]; then
+            python world_catalog.py --index auto
+          elif [ "$TOPIC" = auto ]; then
             python simple_tutorial.py
           elif [[ "$TOPIC" =~ ^(whale|snail|turtle|jellyfish|ladybug|octopus)$ ]]; then
             python simple_tutorial.py --topic "$TOPIC"
@@ -66,7 +68,8 @@ jobs:
             outline.png
             reference.png
             reference_source.json
-            tutorial_timeline.json\n            selected_topic.txt
+            tutorial_timeline.json
+            selected_topic.txt
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
