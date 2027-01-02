@@ -23,6 +23,11 @@ GitHub Actions supports a manual `catalog` preview (publishing remains off unles
 Run locally with `python scene_renderer.py --scene sample_scene.json`. In GitHub Actions, choose the manual `sample` topic for a preview-only butterfly sample. The renderer supports arbitrary designs once their vector parts and animation keyframes are described in scene JSON; it does not yet convert free-form text prompts or photographs into accurate vector artwork automatically.
 
 
+
+## Manual Grand Prix race preview
+
+The approved `simple_tutorial.py` engine now includes a manually selectable `race` subject: a three-lane circuit with three original cartoon race cars, staged outline drawing, colour reveal, a completed-art hold, and rolling-wheel / forward-motion animation. Run `python simple_tutorial.py --topic race` to render it. The race subject is intentionally marked manual-preview-only and is excluded from automatic scheduled selection until its rendered output has been visually reviewed and approved. It does not alter the daily schedule or publishing/Buffer queue behaviour.
+
 ## Required standard for every future drawing video
 
 All scheduled videos and manual previews must use `simple_tutorial.py`, the proven natural Bézier drawing engine used for the whale tutorial. A new subject is not eligible for the publishing schedule until it has its own carefully authored organic outlines, clearly staged visible drawing steps, a complete colouring pass, a still completed-art hold, and subject-appropriate animation. Reuse the shared renderer, pacing, 1080x1920/30fps output and technical quality gate; author the subject geometry and motion specifically for that subject.
