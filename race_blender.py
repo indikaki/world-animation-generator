@@ -265,7 +265,16 @@ def main():
     fill.data.size=10
 
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_EEVEE"
+    scene.render.engine="BLENDER_WORKBENCH" if preview else "BLENDER_EEVEE"
+    if preview:
+        shade=scene.display.shading
+        shade.light="STUDIO"
+        shade.color_type="MATERIAL"
+        shade.show_shadows=True
+        shade.show_cavity=True
+        shade.cavity_type="BOTH"
+        shade.show_specular_highlight=True
+        shade.background_type="WORLD"
     scene.render.resolution_x=width
     scene.render.resolution_y=height
     scene.render.resolution_percentage=100
