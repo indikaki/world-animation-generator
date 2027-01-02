@@ -53,7 +53,7 @@ jobs:
             EXPECTED_FPS=24
             EXPECTED_W=720
             EXPECTED_H=1280
-            EXPECTED_DURATION=4
+            EXPECTED_DURATION=12
           fi
           ffmpeg -v error -xerror -i "$VIDEO" -f null -
           python - "$VIDEO" "$EXPECTED_W" "$EXPECTED_H" "$EXPECTED_FPS" "$EXPECTED_DURATION" <<'PY'
