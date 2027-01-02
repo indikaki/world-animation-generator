@@ -37,7 +37,7 @@ jobs:
       - run: pip install Pillow numpy cairosvg opencv-python-headless
       - name: Render
         env:
-          TOPIC: ${{ github.event_name == 'schedule' && 'catalog' || (github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale') || inputs.topic || 'auto' }}
+          TOPIC: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Render universal scene sample' && 'sample' || (github.event_name == 'schedule' && 'catalog') || (github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale') || inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = sample ]; then
             python scene_renderer.py --scene sample_scene.json
