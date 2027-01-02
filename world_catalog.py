@@ -84,7 +84,7 @@ def cactus():
     return [part("#83b78a",shape((315,760),(310,470),(360,410),(410,470),(410,760))),part("#83b78a",shape((320,650),(240,650),(210,550),(230,520),(260,550),(270,600),(320,600))),part("#83b78a",shape((400,600),(460,600),(475,510),(510,510),(520,620),(400,660))),part("#c38d70",shape((250,750),(470,750),(435,880),(285,880)))]
 CAT += [("Strawberry",berry,"still"),("Butterfly",butterfly,"fly"),("House",house,"still"),("Orange",orange,"still"),("Turtle",turtle,"swim"),("Umbrella",umbrella,"sway"),("Banana",banana,"still"),("Ladybug",ladybug,"drift"),("Cup",cup,"still"),("Jellyfish",jellyfish,"drift"),("Pencil",pencil,"still"),("Bus",bus,"drive"),("Clock",clock,"still"),("Snowman",snowman,"still"),("Guitar",guitar,"still"),("Moon",moon,"glow"),("Mountain",mountain,"still"),("Submarine",submarine,"sail"),("Watermelon",watermelon,"still"),("Cactus",cactus,"sway")]
 
-def render(index):
+def render(index, output='video.mp4'):
     name,build,motion=CAT[index]
     parts=[]
     for col,p in build():
@@ -94,7 +94,7 @@ def render(index):
     total=sum(len(p) for _,p in parts)
     font=lambda n:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",n)
     title,small=font(52),font(29)
-    proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s","720x1280","-r","30","-i","-","-an","-c:v","libx264","-pix_fmt","yuv420p","-preset","veryfast","video.mp4"],stdin=subprocess.PIPE)
+    proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s","720x1280","-r","30","-i","-","-an","-c:v","libx264","-pix_fmt","yuv420p","-preset","veryfast",output],stdin=subprocess.PIPE)
     for i in range(480):
         t=i/30; m=max(0,t-10); dx=dy=0
         if motion=="swim": dx=-140*m;dy=10*math.sin(m*3)
@@ -141,6 +141,6 @@ def render(index):
         proc.stdin.write(im.tobytes())
     proc.stdin.close()
     if proc.wait(): raise SystemExit("Render failed")
-    open("caption.txt","w").write(f"Discover {name}! #Drawing #Education #Animation")
+    open("caption.txt","w").write(f"Discover {name}! #Drawing #Education #Animation")\n    open("selected_topic.txt","w").write(name)
 if __name__=="__main__":
     render(int(sys.argv[1]))
