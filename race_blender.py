@@ -122,7 +122,7 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
     root=bpy.data.objects.new(name+" animated chassis",None)
     bpy.context.collection.objects.link(root)
     root.empty_display_size=.3
-    root.scale=(.72,.82,1.0)
+    root.scale=(.48,.58,.82)
     def parent(o):
         o.parent=root
         return o
@@ -132,25 +132,49 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
     parent(cube(name+" rear deck",(0,-1.12,.82),(1.5,.7,.18),paint,.1))
     parent(cube(name+" cockpit canopy",(0,-.05,1.02),(1.25,1.5,.42),glass,.24))
     parent(cube(name+" roof highlight",(0,-.06,1.245),(.72,.76,.035),accent,.06))
-    parent(cube(name+" front splitter",(0,1.72,.42),(1.95,.22,.13),metal,.05))
-    parent(cube(name+" rear wing",(0,-1.72,.95),(2.05,.22,.13),accent,.045))
+    parent(cube(name+" front splitter",(0,1.72,.42),(2.02,.20,.11),black,.04))
+    parent(cube(name+" front wing",(0,1.53,.54),(2.2,.12,.10),accent,.035))
+    parent(cube(name+" rear wing",(0,-1.72,.95),(2.12,.18,.12),accent,.045))
+    parent(cube(name+" rear diffuser",(0,-1.55,.35),(1.55,.30,.12),black,.035))
+    # Sculpted side pods, mirrors and aerodynamic details.
+    for side in (-1,1):
+        parent(cube(name+" side pod",(side*.78,-.05,.59),(.34,1.75,.30),paint,.13))
+        parent(cube(name+" mirror stalk",(side*.66,.56,1.04),(.08,.34,.07),metal,.025))
+        parent(cube(name+" mirror housing",(side*.69,.72,1.08),(.22,.20,.13),accent,.05))
+        parent(cube(name+" front wing endplate",(side*1.0,1.53,.55),(.10,.20,.30),metal,.025))
+        parent(cube(name+" rear wing endplate",(side*1.0,-1.70,.96),(.10,.20,.26),metal,.025))
+    wheels=[]
     for x in (-.78,.78):
         for y in (-1.08,1.08):
-            parent(cube(name+" tyre",(x,y,.43),(.34,.83,.68),rubber,.12))
-            parent(cylinder(name+" alloy wheel",(x*1.015,y,.43),.245,.355,metal,(0,math.pi/2,0)))
-            parent(cylinder(name+" wheel hub",(x*1.02,y,.43),.095,.37,accent,(0,math.pi/2,0),32))
+            pivot=bpy.data.objects.new(name+" rotating wheel pivot",None)
+            bpy.context.collection.objects.link(pivot)
+            pivot.parent=root
+            pivot.location=(x,y,.43)
+            tyre=torus(name+" slick racing tyre",(0,0,0),.285,.105,rubber,(0,math.pi/2,0))
+            tyre.parent=pivot
+            tyre.location=(0,0,0)
+            rim=cylinder(name+" forged alloy rim",(0,0,0),.205,.16,metal,(0,math.pi/2,0))
+            rim.parent=pivot
+            rim.location=(0,0,0)
+            hub=cylinder(name+" coloured wheel hub",(0,0,0),.075,.19,accent,(0,math.pi/2,0),32)
+            hub.parent=pivot
+            hub.location=(0,0,0)
+            wheels.append(pivot)
     for x in (-.56,.56):
         parent(cube(name+" LED headlamp",(x,1.56,.76),(.28,.08,.09),glass,.035))
         parent(cube(name+" rear lamp",(x,-1.59,.75),(.3,.07,.08),accent,.025))
     parent(cube(name+" side stripe",(0,.0,.895),(1.75,.16,.025),accent,.015))
     # Driver helmet, visible through the glass.
     parent(cylinder(name+" helmet",(0,.18,1.26),.22,.26,accent,(0,0,0),32))
-    return {"root":root,"start":start,"speed":speed,"lane":lane,"name":name}
+    # Cockpit safety halo and a visible driver visor.
+    parent(cube(name+" cockpit halo",(0,.02,1.34),(1.12,.10,.09),metal,.04))
+    parent(cube(name+" driver visor",(0,.31,1.37),(.34,.06,.12),black,.035))
+    return {"root":root,"start":start,"speed":speed,"lane":lane,"name":name,"wheels":wheels}
 
 def main():
     a=args()
     preview=a.preview or not a.full
-    width,height,fps,duration=(720,1280,24,4) if preview else (1080,1920,60,60)
+    width,height,fps,duration=(720,1280,24,12) if preview else (1080,1920,60,60)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for datablocks in (bpy.data.meshes,bpy.data.curves,bpy.data.materials,bpy.data.cameras,bpy.data.lights):
@@ -185,15 +209,23 @@ def main():
     for y in (-8.0,8.0):
         for x in (-1.8,-.6,.6,1.8):
             cube("Broken lane marker",(x,y,.105),(.62,.045,.018),edge,.012)
-    # Checkered finish line crosses all three lanes on the right-hand straight.
-    for i in range(18):
-        x=1.0+i*.30
+    # Start/finish line crosses all three lanes on the lower straight.
+    for i in range(24):
+        y=-3.84+i*.335
         tile=white if i%2==0 else black
-        cube("Start finish checker",(x,0,.13),(.29,.17,.035),tile,.005)
-    cube("Finish gantry left",(.82,0,1.15),(.22,.35,2.3),chrome,.08)
-    cube("Finish gantry right",(6.48,0,1.15),(.22,.35,2.3),chrome,.08)
-    cube("Finish gantry header",(3.65,0,2.2),(5.85,.4,.3),black,.1)
-    text_obj("START / FINISH",(3.65,-.32,2.38),.25,ink,"Start finish signage")
+        cube("Start finish checker",(0,y,.13),(.18,.33,.035),tile,.005)
+    cube("Finish gantry left",(0,-6.65,1.15),(.35,.22,2.3),chrome,.08)
+    cube("Finish gantry right",(0,6.65,1.15),(.35,.22,2.3),chrome,.08)
+    cube("Finish gantry header",(0,0,2.2),(.4,13.3,.3),black,.1)
+    text_obj("START / FINISH",(0,-.32,2.38),.25,ink,"Start finish signage")
+    # Five illuminated start lights above the timing gantry.
+    red_lamp=material("Start signal red",(1,.012,.018),emission=3.0)
+    green_lamp=material("Start signal green",(.015,1,.12),emission=3.0)
+    red_signals=[]
+    for i in range(5):
+        bulb=cylinder("Red start signal",(0,-1.0+i*.5,2.52),.13,.12,red_lamp,(0,0,0),32)
+        red_signals.append(bulb)
+    green_signal=cylinder("Green start signal",(0,1.9,2.52),.13,.12,green_lamp,(0,0,0),32)
 
     # Infield details: pit lane boxes, paddock, grandstands, lights and trees.
     for i in range(5):
@@ -223,18 +255,66 @@ def main():
       car("AZURE 21",blue,yellow,glass,black,chrome,2.08,.315,0.0),
       car("GOLDEN 33",gold,white,glass,black,chrome,4.16,.275,1.65),
     ]
-    # Cars follow a smooth oval racing line; speed differences create natural passes.
+    # Official race timeline: grid -> lights/countdown -> launch -> two-and-a-quarter laps -> chequered finish.
+    start_delay=3.0
+    launch_duration=.6
+    race_duration=max(1.0,duration-start_delay-launch_duration-2.0)
+    finish_fraction={"AZURE 21":.92,"SCARLET 07":.96,"GOLDEN 33":1.0}
+    def visibility_window(obj,start_frame,end_frame):
+        obj.hide_render=True
+        obj.keyframe_insert(data_path="hide_render",frame=1)
+        obj.hide_render=False
+        obj.keyframe_insert(data_path="hide_render",frame=max(1,start_frame))
+        obj.hide_render=True
+        obj.keyframe_insert(data_path="hide_render",frame=max(start_frame+1,end_frame+1))
+        action=obj.animation_data.action if obj.animation_data else None
+        if action:
+            for fc in action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation="CONSTANT"
+    countdowns=[]
+    for label in ("3","2","1"):
+        ob=text_obj(label,(0,0,.72),2.8,ink,"Race countdown "+label)
+        idx=int(label)
+        visibility_window(ob,(idx-1)*fps+1,idx*fps)
+        countdowns.append(ob)
+    go=text_obj("GO!",(0,0,.72),2.2,green_lamp,"Race start GO")
+    visibility_window(go,3*fps+1,4*fps)
+    finish=text_obj("CHEQUERED FLAG",(0,0,.72),.9,ink,"Race finish banner")
+    visibility_window(finish,(duration-2)*fps+1,duration*fps)
+    winner=text_obj("AZURE 21 WINS",(0,-1.0,.72),.72,yellow,"Race winner banner")
+    visibility_window(winner,(duration-1)*fps+1,duration*fps)
     def animate(scene):
         t=(scene.frame_current-1)/fps
+        # Traffic-light sequence: red lights during countdown, green at launch.
+        for bulb in red_signals:
+            bulb.hide_render=t>=start_delay
+        green_signal.hide_render=t<start_delay
         for c in cars:
-            angle=c["start"]+c["speed"]*t
             rx=3.6+c["lane"]
             ry=8.0+c["lane"]
+            if t<start_delay:
+                # Three cars wait side-by-side on the starting grid.
+                c["root"].location=(-3.35, -ry, .02)
+                c["root"].rotation_euler[2]=-math.pi/2
+                continue
+            launch=min(1.0,max(0.0,(t-start_delay)/launch_duration))
+            smooth=launch*launch*(3-2*launch)
+            if launch<1.0:
+                c["root"].location=(-3.35*(1-smooth),-ry,.02)
+                c["root"].rotation_euler[2]=-math.pi/2
+            race_t=max(0.0,t-start_delay-launch_duration)
+            finish_t=max(.1,race_duration*finish_fraction[c["name"]])
+            progress=min(1.0,race_t/finish_t)
+            # Exactly 2.25 laps: every car crosses the timing line at the finish.
+            angle=-math.pi/2+(2.25*2*math.pi)*progress
             x=rx*math.cos(angle)
             y=ry*math.sin(angle)
             tangent=math.atan2(ry*math.cos(angle),-rx*math.sin(angle))
             c["root"].location=(x,y,.02)
             c["root"].rotation_euler[2]=tangent-math.pi/2
+            for wheel in c["wheels"]:
+                wheel.rotation_euler[0]=-race_t*c["speed"]*7.0
     bpy.app.handlers.frame_change_pre.clear()
     bpy.app.handlers.frame_change_pre.append(animate)
 
