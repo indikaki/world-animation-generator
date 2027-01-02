@@ -276,7 +276,7 @@ def main():
     for label in ("3","2","1"):
         ob=text_obj(label,(0,0,.72),2.8,ink,"Race countdown "+label)
         idx=int(label)
-        visibility_window(ob,(idx-1)*fps+1,idx*fps)
+        visibility_window(ob,(3-idx)*fps+1,(4-idx)*fps)
         countdowns.append(ob)
     go=text_obj("GO!",(0,0,.72),2.2,green_lamp,"Race start GO")
     visibility_window(go,3*fps+1,4*fps)
