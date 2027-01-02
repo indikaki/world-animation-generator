@@ -260,15 +260,18 @@ def main():
         for side in (-1,1):
             x=side*6.9
             cube("Spectator stand",(x,y,.2),(1.15,2.1,.42),blue if y>0 else red,.08)
-            for row in range(3):
-                for j in range(5):
-                    cube("Crowd colour detail",(x+side*(row*.07),y-.72+j*.36,.48+row*.12),(.13,.13,.16),white if (j+row)%3==0 else yellow,.025)
-    for x in (-7.1,7.1):
-        for y in (-7,-4,-1,2,5,8):
-            cylinder("Trackside tree trunk",(x,y,.45),.12,.9,chrome,vertices=16)
-            bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=.72,radius2=.08,depth=1.55,location=(x,y,1.55))
-            bpy.context.object.name="Stylized trackside pine"
-            bpy.context.object.data.materials.append(grass2)
+            # Keep the preview light; populate the stands fully in the final master.
+            if not preview:
+                for row in range(3):
+                    for j in range(5):
+                        cube("Crowd colour detail",(x+side*(row*.07),y-.72+j*.36,.48+row*.12),(.13,.13,.16),white if (j+row)%3==0 else yellow,.025)
+    if not preview:
+        for x in (-7.1,7.1):
+            for y in (-7,-4,-1,2,5,8):
+                cylinder("Trackside tree trunk",(x,y,.45),.12,.9,chrome,vertices=16)
+                bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=.72,radius2=.08,depth=1.55,location=(x,y,1.55))
+                bpy.context.object.name="Stylized trackside pine"
+                bpy.context.object.data.materials.append(grass2)
 
     cars=[
       car("SCARLET 07",red,white,glass,black,chrome,0.0,.29,-1.65),
