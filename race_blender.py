@@ -361,7 +361,7 @@ def main():
     fill.data.size=10
 
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_WORKBENCH" if preview else ("BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE")
+    scene.render.engine="BLENDER_WORKBENCH" if preview else ("BLENDER_EEVEE" if bpy.app.version>=(5,0,0) else ("BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE"))
     if preview:
         shade=scene.display.shading
         shade.light="STUDIO"
