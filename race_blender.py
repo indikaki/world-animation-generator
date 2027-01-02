@@ -280,32 +280,25 @@ def main():
     launch_duration=.6
     race_duration=max(1.0,duration-start_delay-launch_duration-2.0)
     finish_fraction={"AZURE 21":.92,"SCARLET 07":.96,"GOLDEN 33":1.0}
-    def visibility_window(obj,start_frame,end_frame):
-        obj.hide_render=True
-        obj.keyframe_insert(data_path="hide_render",frame=1)
-        obj.hide_render=False
-        obj.keyframe_insert(data_path="hide_render",frame=max(1,start_frame))
-        obj.hide_render=True
-        obj.keyframe_insert(data_path="hide_render",frame=max(start_frame+1,end_frame+1))
-        action=obj.animation_data.action if obj.animation_data else None
-        if action:
-            for fc in action.fcurves:
-                for kp in fc.keyframe_points:
-                    kp.interpolation="CONSTANT"
     countdowns=[]
     for label in ("3","2","1"):
         ob=text_obj(label,(0,0,.72),2.8,ink,"Race countdown "+label)
-        idx=int(label)
-        visibility_window(ob,(3-idx)*fps+1,(4-idx)*fps)
-        countdowns.append(ob)
+        ob.hide_render=True
+        countdowns.append((ob,int(label)))
     go=text_obj("GO!",(0,0,.72),2.2,green_lamp,"Race start GO")
-    visibility_window(go,3*fps+1,4*fps)
+    go.hide_render=True
     finish=text_obj("CHEQUERED FLAG",(0,0,.72),.9,ink,"Race finish banner")
-    visibility_window(finish,(duration-2)*fps+1,duration*fps)
+    finish.hide_render=True
     winner=text_obj("AZURE 21 WINS",(0,-1.0,.72),.72,yellow,"Race winner banner")
-    visibility_window(winner,(duration-1)*fps+1,duration*fps)
+    winner.hide_render=True
     def animate(scene):
         t=(scene.frame_current-1)/fps
+        # Drive all race overlays from the frame handler (Blender 4/5 compatible).
+        for ob,label in countdowns:
+            ob.hide_render=not ((3-label)<=t<(4-label))
+        go.hide_render=not (start_delay<=t<start_delay+1.0)
+        finish.hide_render=t<duration-2.0
+        winner.hide_render=t<duration-1.0
         # Traffic-light sequence: red lights during countdown, green at launch.
         for bulb in red_signals:
             bulb.hide_render=t>=start_delay
