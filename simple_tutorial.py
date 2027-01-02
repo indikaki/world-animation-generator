@@ -195,10 +195,10 @@ def bird():
 
 def race():
     parts=[
-      P("Circuit surface","M 82 164 C 82 145 98 132 118 132 L 842 132 C 862 132 878 148 878 168 L 878 692 C 878 712 862 728 842 728 L 118 728 C 98 728 82 712 82 692 Z",0,"#394953","track",0),
-      P("Circuit outer line","M 118 146 L 842 146 Q 864 146 864 168 L 864 692 Q 864 714 842 714 L 118 714 Q 96 714 96 692 L 96 168 Q 96 146 118 146 Z",0,None,"track",7),
-      P("Lane divider upper","M 112 350 L 848 350",0,None,"track",5),
-      P("Lane divider lower","M 112 530 L 848 530",0,None,"track",5),
+      P("Circuit surface","M 82 164 C 82 145 98 132 118 132 L 910 132 C 930 132 946 148 946 168 L 946 692 C 946 712 930 728 910 728 L 118 728 C 98 728 82 712 82 692 Z",0,"#394953","track",0),
+      P("Circuit outer line","M 118 146 L 910 146 Q 932 146 932 168 L 932 692 Q 932 714 910 714 L 118 714 Q 96 714 96 692 L 96 168 Q 96 146 118 146 Z",0,None,"track",7),
+      P("Lane divider upper","M 112 350 L 920 350",0,None,"track",5),
+      P("Lane divider lower","M 112 530 L 920 530",0,None,"track",5),
       P("Finish line","M 838 155 L 838 704",0,None,"track",8),
     ]
     for y in (350,530):
