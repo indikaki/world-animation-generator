@@ -1,10 +1,13 @@
 name: Daily cartoon renders and TikTok queue
 on:
+  push:
+    branches: [main]
+    paths: ['simple_tutorial.py']
   workflow_dispatch:
     inputs:
       topic:
         type: choice
-        options: [auto, reference, flower, rabbit, rocket, rain]
+        options: [auto, whale, snail, turtle, jellyfish, ladybug, octopus, reference, flower, rabbit, rocket, rain]
         default: auto
   schedule:
     - cron: '30 2 * * *'
@@ -28,10 +31,12 @@ jobs:
       - run: pip install Pillow numpy cairosvg opencv-python-headless
       - name: Render
         env:
-          TOPIC: ${{ inputs.topic || 'auto' }}
+          TOPIC: ${{ github.event_name == 'push' && 'whale' || inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = auto ]; then
-            python reference_art.py
+            python simple_tutorial.py
+          elif [[ "$TOPIC" =~ ^(whale|snail|turtle|jellyfish|ladybug|octopus)$ ]]; then
+            python simple_tutorial.py --topic "$TOPIC"
           elif [ "$TOPIC" = reference ]; then
             python reference_art.py --met-id 36043
           elif [ "$TOPIC" = flower ]; then
@@ -59,7 +64,7 @@ jobs:
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
-        if: github.event_name == 'schedule' || inputs.topic == 'reference' || inputs.topic == 'auto'
+        if: github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
         run: python quality_gate.py video.mp4
       - name: Reserve unique topic before publishing
         if: github.event_name == 'schedule' && github.run_attempt == 1

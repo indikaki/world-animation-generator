@@ -40,11 +40,19 @@ if timeline_path.exists():
         last_end=s["end"]
     assert abs(t["color_start"]-last_end)<.01
     assert t["color_end"]-t["color_start"]>=13.9, "Colour phase too fast"
-    assert duration-t["color_end"]>=6.8, "Final artwork needs viewing time"
     draw=previous
     colored=sample(t["color_end"]+.5)
     assert np.mean(np.abs(draw-colored))>.2, "No colouring change"
-    assert np.mean(np.abs(colored-sample(duration-1)))<.8, "Finished art must remain still for study"
+    if "animation_start" in t:
+        start=t["animation_start"]
+        assert start-t["color_end"]>=3.9, "Completed drawing needs a study pause"
+        assert duration-start>=11.9, "Animated finish is too short"
+        assert np.mean(np.abs(colored-sample(start-.5)))<.8, "Finished artwork moves too early"
+        moving=[sample(start+x) for x in (1.,3.,5.,7.,9.,11.)]
+        assert max(np.mean(np.abs(moving[i]-moving[i+1])) for i in range(len(moving)-1))>.2, "Animation has no visible motion"
+    else:
+        assert duration-t["color_end"]>=6.8, "Final artwork needs viewing time"
+        assert np.mean(np.abs(colored-sample(duration-1)))<.8, "Finished art must remain still for study"
 else:
     assert 14<=duration<=20, "Wrong legacy video duration"
     frames=[sample(t) for t in [2,5,7.5,9.5,11,13.5]]
