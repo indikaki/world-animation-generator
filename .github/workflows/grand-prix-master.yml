@@ -1,0 +1,54 @@
+name: Grand Prix high-quality master render
+
+on:
+  push:
+    branches: [feature/cartoon-car-race]
+    paths:
+      - grand-prix-master.trigger
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grand-prix-high-quality-master
+  cancel-in-progress: false
+
+jobs:
+  render-master:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile renderer
+        run: python -m py_compile race_blender.py
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender ffmpeg libegl1 libgl1 libgbm1 libxkbcommon0 libxrender1 libxi6
+      - name: Render high-quality vertical master
+        run: |
+          blender --background --python-exit-code 1 --threads 4 --python race_blender.py -- --full --output grand_prix_master.mp4
+          test -s grand_prix_master.mp4
+          test -s grand_prix.blend
+      - name: Validate final video
+        run: |
+          ffmpeg -v error -xerror -i grand_prix_master.mp4 -f null -
+          python - <<'PY'
+          import json, subprocess
+          p = subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json","grand_prix_master.mp4"])
+          d = json.loads(p)
+          v = next(x for x in d["streams"] if x["codec_type"] == "video")
+          duration = float(d["format"]["duration"])
+          assert (v["width"], v["height"]) == (1080,1920), (v["width"],v["height"])
+          assert v["codec_name"] == "h264", v["codec_name"]
+          assert v["r_frame_rate"] == "60/1", v["r_frame_rate"]
+          assert abs(duration-60) < .5, duration
+          print(f"PASS: 1080x1920 / 60fps / {duration:.2f}s H.264")
+          PY
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: grand-prix-high-quality-master
+          if-no-files-found: error
+          retention-days: 30
+          path: grand_prix_master.mp4
