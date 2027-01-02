@@ -308,7 +308,7 @@ def render(topic,edition,title,output="video.mp4",preview=False):
         title_size=66
         while font(title_size).getlength(title)>W-80:title_size-=2
         d.text((W//2,207),title,font=font(title_size),fill=INK,anchor="mm")
-        d.text((W//2,323),f"STEP {step} OF 4" if step<=4 else "NOW IT MOVES!",font=font(36),fill="#67817d",anchor="mm")
+        d.text((W//2,323),f"STEP {step} OF {len(stages)}" if step<=4 else "NOW IT MOVES!",font=font(36),fill="#67817d",anchor="mm")
         size=49
         while font(size).getlength(label)>W-80:size-=2
         d.text((W//2,400),label,font=font(size),fill=INK,anchor="mm")
