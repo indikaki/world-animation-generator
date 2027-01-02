@@ -122,6 +122,7 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
     root=bpy.data.objects.new(name+" animated chassis",None)
     bpy.context.collection.objects.link(root)
     root.empty_display_size=.3
+    root.scale=(.72,.82,1.0)
     def parent(o):
         o.parent=root
         return o
@@ -173,25 +174,26 @@ def main():
 
     cube("Endless infield",(0,0,-.42),(200,200,.7),grass)
     # Track has a raised kerb, asphalt road, painted lane and edge markings.
-    ribbon("Full-width asphalt oval",5.05,8.15,2.75,.015,asphalt)
-    ribbon("Inner safety kerb",3.65,6.75,.32,.055,red)
-    ribbon("Outer safety kerb",6.43,9.53,.32,.055,white)
-    line_loop("Inner white line",3.85,6.95,.085,edge,.045)
-    line_loop("Outer white line",6.25,9.33,.085,edge,.045)
-    line_loop("Racing lane centre",5.05,8.15,.09,yellow,.025)
+    ribbon("Three-lane asphalt oval",3.6,8.0,5.4,.015,asphalt)
+    ribbon("Inner safety kerb",.82,5.22,.32,.055,red)
+    ribbon("Outer safety kerb",6.38,10.78,.32,.055,white)
+    line_loop("Inner white line",.98,5.38,.085,edge,.045)
+    line_loop("Outer white line",6.22,10.62,.085,edge,.045)
+    for lane_radius in (-1.65,0.0,1.65):
+        line_loop("Painted racing lane",3.6+lane_radius,8.0+lane_radius,.09, yellow if lane_radius==0 else edge,.022)
     # Dashed lane markers on the two straights.
-    for y in (-8.15,8.15):
-        for x in (-4.3,-3.0,-1.7,-.4,.9,2.2,3.5,4.5):
+    for y in (-8.0,8.0):
+        for x in (-1.8,-.6,.6,1.8):
             cube("Broken lane marker",(x,y,.105),(.62,.045,.018),edge,.012)
-    # Checkered start/finish gantry and checker tiles across the lower straight.
+    # Checkered finish line crosses all three lanes on the right-hand straight.
     for i in range(18):
-        x=-2.85+i*.335
+        x=1.0+i*.30
         tile=white if i%2==0 else black
-        cube("Start finish checker",(x,-8.12,.13),(.33,.17,.035),tile,.005)
-    cube("Finish gantry left",(-6.65,-8.1,1.15),(.22,.35,2.3),chrome,.08)
-    cube("Finish gantry right",(6.65,-8.1,1.15),(.22,.35,2.3),chrome,.08)
-    cube("Finish gantry header",(0,-8.1,2.2),(13.3,.4,.3),black,.1)
-    text_obj("START / FINISH",(0,-8.32,2.38),.33,ink,"Start finish signage")
+        cube("Start finish checker",(x,0,.13),(.29,.17,.035),tile,.005)
+    cube("Finish gantry left",(.82,0,1.15),(.22,.35,2.3),chrome,.08)
+    cube("Finish gantry right",(6.48,0,1.15),(.22,.35,2.3),chrome,.08)
+    cube("Finish gantry header",(3.65,0,2.2),(5.85,.4,.3),black,.1)
+    text_obj("START / FINISH",(3.65,-.32,2.38),.25,ink,"Start finish signage")
 
     # Infield details: pit lane boxes, paddock, grandstands, lights and trees.
     for i in range(5):
@@ -217,17 +219,17 @@ def main():
             bpy.context.object.data.materials.append(grass2)
 
     cars=[
-      car("SCARLET 07",red,white,glass,black,chrome,0.0,.29,-.55),
+      car("SCARLET 07",red,white,glass,black,chrome,0.0,.29,-1.65),
       car("AZURE 21",blue,yellow,glass,black,chrome,2.08,.315,0.0),
-      car("GOLDEN 33",gold,white,glass,black,chrome,4.16,.275,.55),
+      car("GOLDEN 33",gold,white,glass,black,chrome,4.16,.275,1.65),
     ]
     # Cars follow a smooth oval racing line; speed differences create natural passes.
     def animate(scene):
         t=(scene.frame_current-1)/fps
         for c in cars:
             angle=c["start"]+c["speed"]*t
-            rx=5.05+c["lane"]*.55
-            ry=8.15+c["lane"]*.55
+            rx=3.6+c["lane"]
+            ry=8.0+c["lane"]
             x=rx*math.cos(angle)
             y=ry*math.sin(angle)
             tangent=math.atan2(ry*math.cos(angle),-rx*math.sin(angle))
@@ -237,9 +239,9 @@ def main():
     bpy.app.handlers.frame_change_pre.append(animate)
 
     # Overhead broadcast labels and a clean cinematic vertical composition.
-    text_obj("GRAND PRIX",(0,10.65,.12),.95,ink,"Grand Prix title")
-    text_obj("THREE MACHINES  •  ONE FINISH LINE",(0,9.95,.12),.27,yellow,"Race subtitle")
-    text_obj("OVERTAKE  •  ACCELERATE  •  RACE",(0,-10.55,.12),.3,ink,"Race footer")
+    text_obj("GRAND PRIX",(0,11.45,.12),.9,ink,"Grand Prix title")
+    text_obj("THREE MACHINES  •  ONE FINISH LINE",(0,10.75,.12),.25,yellow,"Race subtitle")
+    text_obj("OVERTAKE  •  ACCELERATE  •  RACE",(0,-11.45,.12),.27,ink,"Race footer")
 
     bpy.ops.object.camera_add(location=(0,0,36))
     cam=bpy.context.object
@@ -263,7 +265,7 @@ def main():
     fill.data.size=10
 
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,0,0) else "BLENDER_EEVEE"
+    scene.render.engine="BLENDER_EEVEE"
     scene.render.resolution_x=width
     scene.render.resolution_y=height
     scene.render.resolution_percentage=100
