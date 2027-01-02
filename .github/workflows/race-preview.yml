@@ -24,7 +24,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.full_render && 360 || 20 }}
     steps:
       - uses: actions/checkout@v4
       - name: Compile renderer before installing Blender
