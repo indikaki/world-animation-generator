@@ -174,9 +174,27 @@ def octopus():
     ]
     return out,["Draw the octopus head","Add eight curved arms","Finish the eyes and smile"]
 
+def bird():
+    return [
+      P("Body silhouette","M 206 423 C 202 349 249 272 330 240 C 406 210 510 224 574 281 C 625 327 643 396 616 454 C 585 520 502 551 414 538 C 321 526 237 492 206 423 Z",0,"#e7b66d"),
+      P("Tail feathers","M 252 445 C 207 470 166 504 132 540 C 190 534 240 513 286 478 Z",1,"#d9955e","tail"),
+      P("Far wing","M 350 345 C 387 270 490 257 548 316 C 582 350 574 414 526 447 C 467 483 393 438 350 345 Z",1,"#c98654","wing"),
+      P("Near wing","M 337 342 C 376 300 453 293 500 331 C 534 360 521 414 477 442 C 425 475 360 426 337 342 Z",1,"#d99a60","wing"),
+      P("Wing feather line","M 365 355 C 402 376 436 401 473 431",2,None,"wing",4),
+      P("Wing feather two","M 389 331 C 427 351 466 381 496 408",2,None,"wing",4),
+      P("Beak","M 577 352 C 626 344 664 359 687 380 C 655 393 616 392 581 380 Z",1,"#e99a48","body"),
+      P("Lower beak","M 584 382 Q 632 401 671 387 Q 642 421 600 408 Z",1,"#d9873d","body",4),
+      P("Leg near","M 420 520 C 416 557 413 576 393 590 M 393 590 L 370 596 M 393 590 L 405 608",2,None,"body",7),
+      P("Leg far","M 493 526 C 495 558 505 575 522 590 M 522 590 L 544 595 M 522 590 L 510 608",2,None,"body",7),
+      P("Eye","M 565 323 C 563 307 577 296 591 302 C 606 308 608 327 596 337 C 581 347 567 337 565 323 Z",2,"#26394a","body",4),
+      P("Eye sparkle","M 577 309 Q 586 303 590 312 Q 591 320 582 320 Q 575 317 577 309 Z",2,"#ffffff","body",0),
+      P("Cheek","M 603 363 C 615 352 633 359 633 371 C 630 384 611 386 602 375 Z",2,"#efaa9d","body",0),
+      P("Body sheen","M 248 372 C 279 290 355 252 424 253 C 356 276 300 324 275 391 Z",2,"#f4d49b","body",0),
+    ],["Draw the bird's rounded body","Add its wings, tail and beak","Finish the feet and friendly face"]
+
 CATALOG={"whale":("Little whale",whale),"snail":("Garden snail",snail),
          "turtle":("Sea turtle",turtle),"jellyfish":("Jellyfish",jellyfish),
-         "ladybug":("Ladybug",ladybug),"octopus":("Little octopus",octopus)}
+         "ladybug":("Ladybug",ladybug),"octopus":("Little octopus",octopus),"bird":("Little bird",bird)}
 
 def rotate(points,center,angle):
     q=points-np.asarray(center)
@@ -214,6 +232,10 @@ def motion(topic,p,group,t):
         if group.startswith("arm"):
             j=int(group[3:]);p[:,0]+=21*np.clip((y-370)/240,0,1)*np.sin(3*t+y/65+j)*fade
         p[:,1]+=21*math.sin(t*1.5)*fade
+    elif topic=="bird":
+        if group=="wing":p=rotate(p,(420,355),.28*math.sin(TAU*t/1.35)*fade)
+        if group=="tail":p=rotate(p,(270,455),.07*a)
+        p[:,1]+=7*math.sin(t*2.2)*fade
     return p
 
 def variant(parts,edition,topic):
@@ -296,7 +318,7 @@ def render(topic,edition,title,output="video.mp4",preview=False):
     color_page=page("Colour your completed drawing",4)
     final_page=page("Your drawing is complete!",4,True)
     anim_page=page({"whale":"Watch the whale swim","turtle":"Watch the turtle paddle","snail":"Watch the snail crawl",
-                    "jellyfish":"Watch the tentacles float","ladybug":"Watch its wings and legs move","octopus":"Watch all eight arms move"}[topic],5)
+                    "jellyfish":"Watch the tentacles float","ladybug":"Watch its wings and legs move","octopus":"Watch all eight arms move","bird":"Watch the bird flap its wings"}[topic],5)
     paper=np.array(ImageColor.getrgb(PAPER),dtype=np.uint8)
     ink_rgb=ImageColor.getrgb(INK)
     def canvas():
