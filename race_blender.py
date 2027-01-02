@@ -127,7 +127,27 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
         o.parent=root
         return o
     parent(cube(name+" carbon floor",(0,0,.38),(1.65,3.55,.28),rubber,.15))
-    parent(cube(name+" sculpted body",(0,0,.62),(1.72,3.25,.52),paint,.28))
+    # Tapered multi-station body shell: narrower nose, broad side pods, tapered tail.
+    stations=[(-1.72,.36,.55),(-1.38,.70,.76),(-.72,.91,.82),(.42,.82,.82),(1.12,.62,.74),(1.72,.34,.58)]
+    verts=[]
+    for yy,ww,top in stations:
+        profile=[(-ww*.78,.40),(-ww,.49),(-ww,top-.12),(-ww*.78,top),
+                 (ww*.78,top),(ww,top-.12),(ww,.49),(ww*.78,.40)]
+        verts.extend((xx,yy,zz) for xx,zz in profile)
+    faces=[tuple(range(7,-1,-1)),tuple((len(stations)-1)*8+i for i in range(8))]
+    for row in range(len(stations)-1):
+        for k in range(8):
+            faces.append((row*8+k,row*8+(k+1)%8,(row+1)*8+(k+1)%8,(row+1)*8+k))
+    mesh=bpy.data.meshes.new(name+" tapered aerodynamic shell mesh")
+    mesh.from_pydata(verts,[],faces)
+    mesh.materials.append(paint)
+    shell=bpy.data.objects.new(name+" tapered aerodynamic shell",mesh)
+    bpy.context.collection.objects.link(shell)
+    shell.parent=root
+    bevel=shell.modifiers.new("Refined body edge highlights","BEVEL")
+    bevel.width=.045
+    bevel.segments=3
+    shell.modifiers.new("Body weighted normals","WEIGHTED_NORMAL")
     parent(cube(name+" front bonnet",(0,.93,.84),(1.48,1.0,.18),paint,.13))
     parent(cube(name+" rear deck",(0,-1.12,.82),(1.5,.7,.18),paint,.1))
     parent(cube(name+" cockpit canopy",(0,-.05,1.02),(1.25,1.5,.42),glass,.24))
@@ -210,14 +230,14 @@ def main():
         for x in (-1.8,-.6,.6,1.8):
             cube("Broken lane marker",(x,y,.105),(.62,.045,.018),edge,.012)
     # Start/finish line crosses all three lanes on the lower straight.
-    for i in range(24):
-        y=-3.84+i*.335
+    for i in range(18):
+        y=-2.55+i*.30
         tile=white if i%2==0 else black
-        cube("Start finish checker",(0,y,.13),(.18,.33,.035),tile,.005)
-    cube("Finish gantry left",(0,-6.65,1.15),(.35,.22,2.3),chrome,.08)
-    cube("Finish gantry right",(0,6.65,1.15),(.35,.22,2.3),chrome,.08)
-    cube("Finish gantry header",(0,0,2.2),(.4,13.3,.3),black,.1)
-    text_obj("START / FINISH",(0,-.32,2.38),.25,ink,"Start finish signage")
+        cube("Start finish checker",(3.6,y,.13),(.18,.29,.035),tile,.005)
+    cube("Finish gantry left",(3.6,-3.0,1.15),(.35,.22,2.3),chrome,.08)
+    cube("Finish gantry right",(3.6,3.0,1.15),(.35,.22,2.3),chrome,.08)
+    cube("Finish gantry header",(3.6,0,2.2),(.4,6.2,.3),black,.1)
+    text_obj("START / FINISH",(3.6,-.32,2.38),.25,ink,"Start finish signage")
     # Five illuminated start lights above the timing gantry.
     red_lamp=material("Start signal red",(1,.012,.018),emission=3.0)
     green_lamp=material("Start signal green",(.015,1,.12),emission=3.0)
@@ -295,13 +315,13 @@ def main():
             ry=8.0+c["lane"]
             if t<start_delay:
                 # Three cars wait side-by-side on the starting grid.
-                c["root"].location=(-3.35, -ry, .02)
+                c["root"].location=(-2.5, -ry, .02)
                 c["root"].rotation_euler[2]=-math.pi/2
                 continue
             launch=min(1.0,max(0.0,(t-start_delay)/launch_duration))
             smooth=launch*launch*(3-2*launch)
             if launch<1.0:
-                c["root"].location=(-3.35*(1-smooth),-ry,.02)
+                c["root"].location=(-2.5*(1-smooth),-ry,.02)
                 c["root"].rotation_euler[2]=-math.pi/2
             race_t=max(0.0,t-start_delay-launch_duration)
             finish_t=max(.1,race_duration*finish_fraction[c["name"]])
@@ -327,7 +347,7 @@ def main():
     cam=bpy.context.object
     cam.name="Vertical aerial broadcast camera"
     cam.data.type="ORTHO"
-    cam.data.ortho_scale=15.5
+    cam.data.ortho_scale=27.0
     bpy.context.scene.camera=cam
     cam.rotation_euler=(0,0,0)
 
