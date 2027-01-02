@@ -4,7 +4,7 @@ on:
     inputs:
       topic:
         type: choice
-        options: [auto, flower, rabbit, rocket, rain]
+        options: [auto, reference, flower, rabbit, rocket, rain]
         default: auto
   schedule:
     - cron: '30 2 * * *'
@@ -18,7 +18,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,27 +31,9 @@ jobs:
           TOPIC: ${{ inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = auto ]; then
-            python - <<'PY'
-          import json
-          from pathlib import Path
-          from world_catalog import CAT
-          p=Path("world_history.json")
-          used=set(json.loads(p.read_text())) if p.exists() else set()
-          # Exclude topics already published or queued in earlier versions.
-          used.update(["Flower","Rocket","Rabbit"])
-          choices=[(i,name) for i,(name,_,_) in enumerate(CAT) if name not in used]
-          if not choices:
-              Path("selected_index.txt").write_text("web")
-              raise SystemExit(0)
-          i,name=choices[0]
-          Path("selected_topic.txt").write_text(name)
-          Path("selected_index.txt").write_text(str(i))
-          PY
-            if [ "$(cat selected_index.txt)" = web ]; then
-              python web_catalog.py
-            else
-              python world_catalog.py "$(cat selected_index.txt)"
-            fi
+            python reference_art.py
+          elif [ "$TOPIC" = reference ]; then
+            python reference_art.py --met-id 36043
           elif [ "$TOPIC" = flower ]; then
             FLOWER_SEED="$GITHUB_RUN_ID" python flower_v11.py
             mv flower_v11.mp4 video.mp4
@@ -70,10 +52,13 @@ jobs:
           path: |
             video.mp4
             caption.txt
+            outline.png
+            reference.png
+            reference_source.json
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.topic == 'reference' || inputs.topic == 'auto'
         run: python quality_gate.py video.mp4
       - name: Reserve unique topic before publishing
         if: github.event_name == 'schedule' && github.run_attempt == 1

@@ -6,9 +6,10 @@ def run(*args):
 info=json.loads(run("ffprobe","-v","error","-show_streams","-show_format","-of","json",p))
 v=next(s for s in info["streams"] if s["codec_type"]=="video")
 duration=float(info["format"]["duration"])
-assert (v["width"],v["height"])==(720,1280), "Wrong dimensions"
+assert (v["width"],v["height"]) in {(720,1280),(1080,1920)}, "Wrong dimensions"
 assert 14<=duration<=20, "Wrong duration"
 assert v["codec_name"]=="h264", "Wrong codec"
+assert v["r_frame_rate"]=="30/1", "Wrong frame rate"
 subprocess.run(["ffmpeg","-v","error","-xerror","-i",p,"-f","null","-"],check=True)
 frames=[]
 for t in [2,5,7.5,9.5,11,13.5]:
