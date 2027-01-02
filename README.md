@@ -4,7 +4,7 @@
 
 Scheduled videos now use original, recognizable anatomy-inspired cartoon shapes with organic Bézier curves, tapered fins/limbs, gradient shading and highlights. Each tutorial reveals only the visible completed outline and details (hidden attachment edges are omitted) in three clear stages, pauses 3.5 seconds after each, colours the illustration over 14 seconds, holds the complete drawing for 4 seconds, then shows 12 seconds of articulated or flowing motion. The initial six subjects are a whale, snail, turtle, jellyfish, ladybug and octopus. After the first rotation, the engine uses distinct numbered designs with varied proportions and colours. History reserves unique designs before Buffer enqueue. No paid APIs or outside art.
 
-A push to main changing `simple_tutorial.py` triggers a whale render for review without publishing. Manual runs can also select a subject. Daily schedule and Buffer channel setup remain unchanged.
+A push to main changing `simple_tutorial.py` triggers a whale preview without publishing. Manual runs can select a subject and explicitly enable the queue option to enqueue a validated, unused design in Buffer. The exact release commit message `Queue upgraded cartoon once` triggers one auto-selected unused design for publishing. Ordinary pushes remain preview-only. The daily three-run schedule and Buffer channel setup remain unchanged; reruns are preview-only to avoid duplicate posts.
 
 The previous detailed reference engine, Rabbit V11, Flower V11 and other manual previews remain available. The animated simple tutorials use the existing 1080x1920, 30 FPS quality gate, with separate checks for visible drawing steps, colouring, study pauses and final motion. Technical checks cannot guarantee artistic quality.
 

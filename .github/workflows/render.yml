@@ -2,13 +2,17 @@ name: Daily cartoon renders and TikTok queue
 on:
   push:
     branches: [main]
-    paths: ['simple_tutorial.py']
+    paths: ['simple_tutorial.py', '.github/workflows/render.yml']
   workflow_dispatch:
     inputs:
       topic:
         type: choice
         options: [auto, whale, snail, turtle, jellyfish, ladybug, octopus, reference, flower, rabbit, rocket, rain]
         default: auto
+      queue:
+        description: 'Queue in Buffer for TikTok (off = preview only)'
+        type: boolean
+        default: false
   schedule:
     - cron: '30 2 * * *'
     - cron: '30 7 * * *'
@@ -22,6 +26,8 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      QUEUE: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.event.head_commit.message == 'Queue upgraded cartoon once') || (github.event_name == 'workflow_dispatch' && inputs.queue == true) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,7 +37,7 @@ jobs:
       - run: pip install Pillow numpy cairosvg opencv-python-headless
       - name: Render
         env:
-          TOPIC: ${{ github.event_name == 'push' && 'whale' || inputs.topic || 'auto' }}
+          TOPIC: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale' || inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = auto ]; then
             python simple_tutorial.py
@@ -64,10 +70,10 @@ jobs:
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
-        if: github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
+        if: env.QUEUE == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
         run: python quality_gate.py video.mp4
       - name: Reserve unique topic before publishing
-        if: github.event_name == 'schedule' && github.run_attempt == 1
+        if: env.QUEUE == 'true' && github.run_attempt == 1
         run: |
           python - <<'PY'
           import json
@@ -86,8 +92,8 @@ jobs:
           git add world_history.json
           git commit -m "Reserve unique animation topic"
           git push origin HEAD:main
-      - name: Queue scheduled video in Buffer
-        if: github.event_name == 'schedule' && github.run_attempt == 1
+      - name: Queue validated video in Buffer
+        if: env.QUEUE == 'true' && github.run_attempt == 1
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python publish.py video.mp4 "$(cat caption.txt)"
