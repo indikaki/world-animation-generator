@@ -18,7 +18,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,6 +55,7 @@ jobs:
             outline.png
             reference.png
             reference_source.json
+            tutorial_timeline.json
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate

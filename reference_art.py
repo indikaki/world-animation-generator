@@ -191,6 +191,8 @@ def choose_reference(used, seed):
                 if np.mean((rgb.max(axis=2)-rgb.min(axis=2))>35)<.02:
                     continue
                 paths = extract_paths(ref)
+                if tutorial_plan(ref,paths)[-1]["end"]+21>360:
+                    continue  # choose a less dense reference rather than speed up its tutorial
                 return ref, paths, {"title":title, "id":f"met:{oid}", "url":obj.get("objectURL"),
                                      "credit":"The Metropolitan Museum of Art • Open Access / CC0"}
             except (OSError, ValueError, KeyError, cv2.error) as exc:
@@ -200,83 +202,188 @@ def choose_reference(used, seed):
     raise RuntimeError("No unused detailed public-domain reference found; no low-quality fallback. " + "; ".join(errors[-3:]))
 
 
+def tutorial_plan(ref, paths):
+    """Trace recognizable silhouette first, then regional primary/fine lines.
+    Every path retains the reference's actual pixels."""
+    w,h = ref.size
+    rgb = np.asarray(ref,dtype=np.int16)
+    mask = (np.max(np.abs(rgb-np.array(PAPER)),axis=2)>27).astype(np.uint8)*255
+    # Only close tiny gaps in the true foreground mask, never invent geometry.
+    mask = cv2.morphologyEx(mask,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
+    contours,_ = cv2.findContours(mask,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)
+    outlines = []
+    for c in sorted(contours,key=cv2.contourArea,reverse=True):
+        if cv2.contourArea(c)<w*h*.004:
+            continue
+        p=c[:,0,:].astype(np.int32)
+        if len(p)>20:
+            # Start at top left and return to the same endpoint.
+            start=int(np.argmin(p[:,1]+p[:,0]*.08))
+            p=np.roll(p,-start,axis=0)
+            outlines.append(np.concatenate([p,p[:1]]))
+    if not outlines:
+        outlines=[max(paths,key=len)]
+    # No double drawing around the silhouette. Paths touching the boundary
+    # are retained only if they contain meaningful internal segments.
+    boundary=np.zeros((h,w),np.uint8)
+    for p in outlines:
+        cv2.polylines(boundary,[p],False,255,5)
+    regional=[[],[],[]]
+    for p in paths:
+        near = boundary[p[:,1],p[:,0]]>0
+        # Split into interior runs, preserving the untouched source points.
+        changes=np.flatnonzero(np.diff(np.r_[False,~near,False])) 
+        for a,b in zip(changes[::2],changes[1::2]):
+            q=p[a:b]
+            if len(q)<4: continue
+            # Assign by the path's median location; keep a connected stroke whole.
+            region=min(2,int(np.median(q[:,1])*3/h))
+            regional[region].append(q)
+    def order_region(items):
+        # Establish long structural lines first, then draw nearby fine details
+        # in a consistent reading direction rather than jumping at random.
+        big=[p for p in items if len(p)>=75]
+        fine=[p for p in items if len(p)<75]
+        key=lambda p:(int(np.median(p[:,1])//65),int(np.median(p[:,0])//65),-len(p))
+        return sorted(big,key=key)+sorted(fine,key=key)
+    stages=[("Draw the outer outline",outlines,True)]
+    for title,items in zip(("Draw the upper details","Draw the middle details","Draw the lower details"),regional):
+        if items: stages.append((title,order_region(items),False))
+    plan=[]
+    clock=0.
+    for title,items,outer in stages:
+        durations=[]
+        for q in items:
+            length=float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum())
+            # Main lines move slowly, while short texture lines have their
+            # own minimum visible stroke time.
+            speed=145 if outer else 260 if len(q)>=75 else 800
+            durations.append(max(.075,length/speed))
+        draw=max(10.,sum(durations))
+        durations=np.array(durations,dtype=float)*draw/sum(durations)
+        plan.append({"label":title,"paths":items,"timing":np.r_[0.,np.cumsum(durations)],
+                     "start":clock,"draw_end":clock+draw,"end":clock+draw+3.5})
+        clock+=draw+3.5
+    return plan
+
+
 def render(ref, paths, meta, output="video.mp4", preview=False):
-    w, h = ref.size
-    origin = ((W-w)//2, (H-h)//2)
-    x, y = origin
-    box = (x, y, x+w, y+h)
-    font = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", n)
-    base = Image.new("RGB", (W,H), PAPER)
-    d = ImageDraw.Draw(base)
-    title = meta["title"]
-    while len(title)>65:
-        title = title[:62].rsplit(" ",1)[0]+"…"
-    size = 56
-    while d.textlength(title,font=font(size))>W-100 and size>24:
-        size -= 2
-    d.text((W//2, 215), title, font=font(size), fill="#272d29", anchor="mm")
-    d.text((W//2, H-105), meta["credit"], font=font(24), fill="#64665e", anchor="mm")
-    # White-paper reference margins are softly blended into the page.
-    color = np.asarray(ref, dtype=np.float32)
-    yy, xx = np.mgrid[0:h, 0:w]
-    fade = np.clip(np.minimum.reduce([xx, yy, w-1-xx, h-1-yy])/12,0,1)[...,None]
-    color = (color*fade + np.array(PAPER)*(1-fade)).astype(np.uint8)
-    ink = np.full((h,w,3), PAPER, dtype=np.uint8)
-    offsets = np.cumsum([0]+[len(p) for p in paths])
-    n_total = int(offsets[-1])
-    ix = previous = 0
-    proc = None
+    w,h=ref.size
+    x,y=(W-w)//2,(H-h)//2
+    font=lambda n:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",n)
+    plan=tutorial_plan(ref,paths)
+    if meta.get("id")=="met:36043" and len(plan)==4:
+        for stage,label in zip(plan,("Draw the bird's outer outline","Draw the head and upper feathers",
+                                     "Draw the body and wing feathers","Draw the tail and feet")):
+            stage["label"]=label
+    color_start=plan[-1]["end"]
+    color_end=color_start+14.0
+    duration=color_end+7.0
+    if duration>360:
+        raise ValueError("Reference is too intricate for a readable six-minute tutorial")
+    # Render static/slow-motion frames at 15 Hz; encoded output is still 30 FPS.
+    # This keeps CPU cost manageable for 90–180 second tutorials.
+    render_fps=15
+    frames=int(math.ceil(duration*render_fps))
+    stage_count=len(plan)+1
+    title=meta["title"]
+    if len(title)>64: title=title[:61].rsplit(" ",1)[0]+"…"
+    size=58
+    while font(size).getlength(title)>W-100 and size>24:size-=2
+    def header(label, step, paused=False):
+        base=Image.new("RGB",(W,H),PAPER)
+        d=ImageDraw.Draw(base)
+        d.text((W//2,180),title,font=font(size),fill="#272d29",anchor="mm")
+        d.text((W//2,300),f"STEP {step} OF {stage_count}",font=font(36),fill="#64756a",anchor="mm")
+        label_size=48
+        while font(label_size).getlength(label)>W-90 and label_size>28:label_size-=2
+        d.text((W//2,370),label,font=font(label_size),fill="#272d29",anchor="mm")
+        if paused:
+            d.text((W//2,1580),"Pause and copy this step",font=font(39),fill="#63766a",anchor="mm")
+        d.text((W//2,H-105),meta["credit"],font=font(24),fill="#64665e",anchor="mm")
+        return base
+    headers=[]
+    for i,s in enumerate(plan,1):
+        headers.append((header(s["label"],i),header(s["label"],i,True)))
+    color_header=header("Add the original colours",stage_count)
+    final_header=header("Finished — take a closer look",stage_count)
+    color=np.asarray(ref,dtype=np.float32)
+    yy,xx=np.mgrid[0:h,0:w]
+    fade=np.clip(np.minimum.reduce([xx,yy,w-1-xx,h-1-yy])/12,0,1)[...,None]
+    color=(color*fade+np.array(PAPER)*(1-fade)).astype(np.uint8)
+    ramp=(xx/max(1,w-1)*.38+yy/max(1,h-1)*.62)
+    ink=np.full((h,w,3),PAPER,dtype=np.uint8)
+    stage_ix=0
+    path_ix=0
+    previous=0
+    def draw_until(stage, elapsed):
+        nonlocal path_ix,previous
+        timing=stage["timing"]
+        items=stage["paths"]
+        pen=None
+        while path_ix<len(items):
+            p=items[path_ix]
+            fraction=np.clip((elapsed-timing[path_ix])/(timing[path_ix+1]-timing[path_ix]),0,1)
+            target=min(len(p),max(0,int(fraction*len(p))))
+            if target>previous:
+                begin=max(0,previous-1)
+                if target-begin>=2:
+                    width=2 if stage_ix==0 or len(p)>=75 else 1
+                    cv2.polylines(ink,[p[begin:target]],False,(45,49,46),width,cv2.LINE_AA)
+                previous=target
+                pen=p[target-1]
+            if target<len(p):break
+            path_ix+=1
+            previous=0
+        return pen
+    preview_frames={min(frames-1,int((s["draw_end"]+1)*render_fps)) for s in plan}
+    preview_frames|={frames-1,int((color_start+7)*render_fps)}
+    proc=None
     if not preview:
-        proc = subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24",
-            "-s",f"{W}x{H}","-r",str(FPS),"-i","-","-an","-c:v","libx264",
-            "-preset","veryfast","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",output],
-            stdin=subprocess.PIPE)
+        proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24",
+            "-s",f"{W}x{H}","-r",str(render_fps),"-i","-","-an","-vf","fps=30",
+            "-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",
+            "-threads","4","-movflags","+faststart",output],stdin=subprocess.PIPE)
     try:
-        for frame in range(480):
-            t = frame/FPS
-            target = min(n_total, int(t/7.5*n_total))
-            pen = None
-            while ix < len(paths) and previous < target:
-                p = paths[ix]
-                start = max(0, previous-int(offsets[ix])-1)
-                end = min(len(p), target-int(offsets[ix]))
-                if end-start >= 2:
-                    cv2.polylines(ink, [p[start:end]], False, (45,49,46), 2 if len(p)>320 else 1, cv2.LINE_AA)
-                if end:
-                    pen = p[end-1]
-                previous = int(offsets[ix])+end
-                if end == len(p):
-                    ix += 1
-            if preview and frame not in (150,225,300,390,479):
-                continue
-            page = base.copy()
-            if t < 7.5:
-                page.paste(Image.fromarray(ink), origin)
-                if pen is not None:
-                    px, py = int(pen[0])+x, int(pen[1])+y
-                    pencil = ImageDraw.Draw(page)
-                    pencil.line((px,py,px+46,py-80),fill="#8a653e",width=8)
-                    pencil.line((px,py,px+7,py-12),fill="#343631",width=3)
-            elif t < 10:
-                # Only after the last detail line; reveal exact reference colours
-                # with an organic diagonal wash, rather than filling stock shapes.
-                p = (t-7.5)/2.5
-                ramp = (xx/max(1,w-1)*.38 + yy/max(1,h-1)*.62)
-                a = np.clip((p*1.25-ramp)/.25,0,1)[...,None]
-                mixed = (ink*(1-a)+color*a).astype(np.uint8)
-                page.paste(Image.fromarray(mixed), origin)
+        for frame in range(frames):
+            t=frame/render_fps
+            while stage_ix<len(plan) and t>=plan[stage_ix]["end"]:
+                draw_until(plan[stage_ix],float("inf"))
+                stage_ix+=1
+                path_ix=previous=0
+            if stage_ix<len(plan):
+                s=plan[stage_ix]
+                paused=t>=s["draw_end"]
+                pen=draw_until(s,t-s["start"])
+                if preview and frame not in preview_frames:continue
+                page=headers[stage_ix][int(paused)].copy()
+                page.paste(Image.fromarray(ink),(x,y))
+                if not paused and pen is not None:
+                    px,py=int(pen[0])+x,int(pen[1])+y
+                    d=ImageDraw.Draw(page)
+                    d.line((px,py,px+52,py-86),fill="#9b7144",width=9)
+                    d.line((px,py,px+8,py-13),fill="#343631",width=3)
+                progress=np.clip((t-s["start"])/(s["draw_end"]-s["start"]),0,1)
+            elif t<color_end:
+                if preview and frame not in preview_frames:continue
+                page=color_header.copy()
+                progress=np.clip((t-color_start)/(color_end-color_start),0,1)
+                a=np.clip((progress*1.25-ramp)/.25,0,1)[...,None]
+                page.paste(Image.fromarray((ink*(1-a)+color*a).astype(np.uint8)),(x,y))
             else:
-                # Preserve the actual source, with a restrained camera move.
-                shift = round(8*math.sin((t-10)*1.1))
-                page.paste(Image.fromarray(color), (x,y+shift))
-            if preview:
-                page.save(f"preview-{frame:03d}.jpg",quality=95)
-            else:
-                proc.stdin.write(page.tobytes())
+                if preview and frame not in preview_frames:continue
+                page=final_header.copy()
+                page.paste(Image.fromarray(color),(x,y))
+                progress=1.
+            d=ImageDraw.Draw(page)
+            d.rounded_rectangle((150,1680,930,1695),radius=7,fill="#e4e1d7")
+            if progress>0:
+                d.rounded_rectangle((150,1680,150+int(780*progress),1695),radius=7,fill="#63766a")
+            if preview:page.save(f"tutorial-step-{frame:05d}.jpg",quality=95)
+            else:proc.stdin.write(page.tobytes())
         if proc:
             proc.stdin.close()
-            if proc.wait():
-                raise RuntimeError("ffmpeg failed")
+            if proc.wait():raise RuntimeError("ffmpeg failed")
     finally:
         if proc and proc.poll() is None:
             proc.kill()
@@ -285,10 +392,12 @@ def render(ref, paths, meta, output="video.mp4", preview=False):
     ref.save("reference.png")
     Path("selected_topic.txt").write_text(meta["title"])
     Path("selected_svg.txt").write_text(meta["id"])
-    Path("caption.txt").write_text(f"{meta['title']} — drawn from its actual reference. {meta['credit']} {meta.get('url') or ''} #Drawing #Art #Animation")
+    Path("caption.txt").write_text(f"{meta['title']} — step-by-step drawing tutorial. {meta['credit']} {meta.get('url') or ''} #Drawing #Art #LearnToDraw")
     Path("reference_source.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2))
-    print(f"{len(paths)} continuous strokes, {n_total} source edge pixels; {meta['id']}",flush=True)
-
+    timeline={"duration":frames/render_fps,"stages":[{k:s[k] for k in ("label","start","draw_end","end")} for s in plan],
+              "color_start":color_start,"color_end":color_end,"final_hold":7.0}
+    Path("tutorial_timeline.json").write_text(json.dumps(timeline,indent=2))
+    print(f"{len(plan)} drawing steps, {len(paths)} source strokes, {duration:.1f}s tutorial; {meta['id']}",flush=True)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -296,7 +405,7 @@ def main():
     parser.add_argument("--met-id",type=int,help="Preview a specific Met Open Access object")
     parser.add_argument("--title",default="Reference drawing")
     parser.add_argument("--seed",type=int,default=int(os.environ.get("GITHUB_RUN_ID","1")))
-    parser.add_argument("--preview",action="store_true",help="Save five stills instead of MP4")
+    parser.add_argument("--preview",action="store_true",help="Save stage-end stills instead of MP4")
     args = parser.parse_args()
     if args.reference:
         ref = fit_reference(Image.open(args.reference))
