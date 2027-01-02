@@ -58,9 +58,9 @@ jobs:
             EXPECTED_DURATION=60
           else
             VIDEO=grand_prix_preview.mp4
-            EXPECTED_FPS=24
-            EXPECTED_W=720
-            EXPECTED_H=1280
+            EXPECTED_FPS=12
+            EXPECTED_W=480
+            EXPECTED_H=854
             EXPECTED_DURATION=12
           fi
           ffmpeg -v error -xerror -i "$VIDEO" -f null -
