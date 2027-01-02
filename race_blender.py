@@ -231,12 +231,12 @@ def main():
             cube("Broken lane marker",(x,y,.105),(.62,.045,.018),edge,.012)
     # Start/finish line crosses all three lanes on the lower straight.
     for i in range(18):
-        y=-2.55+i*.30
+        x=.9+i*.30
         tile=white if i%2==0 else black
-        cube("Start finish checker",(3.6,y,.13),(.18,.29,.035),tile,.005)
-    cube("Finish gantry left",(3.6,-3.0,1.15),(.35,.22,2.3),chrome,.08)
-    cube("Finish gantry right",(3.6,3.0,1.15),(.35,.22,2.3),chrome,.08)
-    cube("Finish gantry header",(3.6,0,2.2),(.4,6.2,.3),black,.1)
+        cube("Start finish checker",(x,0,.13),(.29,.18,.035),tile,.005)
+    cube("Finish gantry left",(.6,0,1.15),(.22,.35,2.3),chrome,.08)
+    cube("Finish gantry right",(6.6,0,1.15),(.22,.35,2.3),chrome,.08)
+    cube("Finish gantry header",(3.6,0,2.2),(6.2,.4,.3),black,.1)
     text_obj("START / FINISH",(3.6,-.32,2.38),.25,ink,"Start finish signage")
     # Five illuminated start lights above the timing gantry.
     red_lamp=material("Start signal red",(1,.012,.018),emission=3.0)
