@@ -7,7 +7,7 @@ on:
     inputs:
       topic:
         type: choice
-        options: [auto, catalog, sample, whale, snail, turtle, jellyfish, ladybug, octopus, reference, flower, rabbit, rocket, rain]
+        options: [auto, whale, snail, turtle, jellyfish, ladybug, octopus]
         default: auto
       queue:
         description: 'Queue in Buffer for TikTok (off = preview only)'
@@ -39,11 +39,7 @@ jobs:
         env:
           TOPIC: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Render universal scene sample' && 'sample' || (github.event_name == 'schedule' && 'auto') || (github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale') || inputs.topic || 'auto' }}
         run: |
-          if [ "$TOPIC" = sample ]; then
-            python simple_tutorial.py --topic turtle
-          elif [ "$TOPIC" = catalog ]; then
-            python world_catalog.py --index auto
-          elif [ "$TOPIC" = auto ]; then
+          if [ "$TOPIC" = auto ]; then
             python simple_tutorial.py
           elif [[ "$TOPIC" =~ ^(whale|snail|turtle|jellyfish|ladybug|octopus)$ ]]; then
             python simple_tutorial.py --topic "$TOPIC"
@@ -75,7 +71,7 @@ jobs:
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
-        if: env.QUEUE == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || inputs.topic == 'catalog' || inputs.topic == 'sample' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
+        if: env.QUEUE == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
         run: python quality_gate.py video.mp4
       - name: Reserve unique topic before publishing
         if: env.QUEUE == 'true' && github.run_attempt == 1
