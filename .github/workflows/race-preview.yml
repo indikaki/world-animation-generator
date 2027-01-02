@@ -1,0 +1,92 @@
+name: Grand Prix procedural 3D preview
+
+on:
+  push:
+    branches: [feature/cartoon-car-race]
+    paths:
+      - race_blender.py
+      - .github/workflows/race-preview.yml
+  workflow_dispatch:
+    inputs:
+      full_render:
+        description: "Render the full 60-second 1080x1920 60fps master (long cloud job)"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grand-prix-preview
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.full_render && 360 || 20 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile renderer before installing Blender
+        run: python -m py_compile race_blender.py
+      - name: Install free rendering tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender ffmpeg libegl1 libgl1 libgbm1 libxkbcommon0 libxrender1 libxi6
+      - name: Render procedural race scene
+        shell: bash
+        run: |
+          if [[ "${{ github.event.inputs.full_render }}" == "true" ]]; then
+            blender --background --python-exit-code 1 --threads 4 --python race_blender.py -- --full --output grand_prix_master.mp4
+          else
+            blender --background --python-exit-code 1 --threads 2 --python race_blender.py -- --preview --output grand_prix_preview.mp4
+          fi
+          if [[ -f grand_prix_master.mp4 ]]; then
+            test -s grand_prix_master.mp4
+          else
+            test -s grand_prix_preview.mp4
+          fi
+          test -s grand_prix.blend
+      - name: Verify MP4 technical properties
+        shell: bash
+        run: |
+          if [[ -f grand_prix_master.mp4 ]]; then
+            VIDEO=grand_prix_master.mp4
+            EXPECTED_FPS=60
+            EXPECTED_W=1080
+            EXPECTED_H=1920
+            EXPECTED_DURATION=60
+          else
+            VIDEO=grand_prix_preview.mp4
+            EXPECTED_FPS=12
+            EXPECTED_W=480
+            EXPECTED_H=854
+            EXPECTED_DURATION=12
+          fi
+          ffmpeg -v error -xerror -i "$VIDEO" -f null -
+          if [[ "$EXPECTED_DURATION" == "12" ]]; then SAMPLE_RATE="1/2"; else SAMPLE_RATE="1/10"; fi
+          ffmpeg -y -v error -i "$VIDEO" -vf "fps=$SAMPLE_RATE,scale=360:-1,tile=3x2" -frames:v 1 grand_prix_contact_sheet.jpg
+          python - "$VIDEO" "$EXPECTED_W" "$EXPECTED_H" "$EXPECTED_FPS" "$EXPECTED_DURATION" <<'PY'
+          import json, subprocess, sys
+          from fractions import Fraction
+          path,w,h,fps,duration=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),float(sys.argv[5])
+          data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",path]))
+          video=next(s for s in data["streams"] if s["codec_type"]=="video")
+          actual=float(data["format"]["duration"])
+          assert (video["width"],video["height"])==(w,h), (video["width"],video["height"])
+          assert video["codec_name"]=="h264", video["codec_name"]
+          assert Fraction(video["r_frame_rate"])==fps, video["r_frame_rate"]
+          assert abs(actual-duration)<0.25, actual
+          print(f"PASS: {path}: {w}x{h}, {fps}fps, {actual:.2f}s")
+          PY
+      - name: Upload reproducible scene and render
+        uses: actions/upload-artifact@v4
+        with:
+          name: grand-prix-${{ github.run_number }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            grand_prix_preview.mp4
+            grand_prix_master.mp4
+            grand_prix.blend
+            grand_prix_contact_sheet.jpg

@@ -28,3 +28,14 @@ Run locally with `python scene_renderer.py --scene sample_scene.json`. In GitHub
 All scheduled videos and manual previews must use `simple_tutorial.py`, the proven natural Bézier drawing engine used for the whale tutorial. A new subject is not eligible for the publishing schedule until it has its own carefully authored organic outlines, clearly staged visible drawing steps, a complete colouring pass, a still completed-art hold, and subject-appropriate animation. Reuse the shared renderer, pacing, 1080x1920/30fps output and technical quality gate; author the subject geometry and motion specifically for that subject.
 
 Do not route scheduled or published videos through `world_catalog.py` or `scene_renderer.py`: those are experimental/simple-shape renderers and do not meet the approved visual standard. The daily schedule remains three runs per day. Scheduled selection uses the next unused entry from `simple_tutorial.py` and its history. A successful FFmpeg/quality-gate run confirms technical validity, not aesthetic quality; inspect new subjects visually before adding them to the scheduled catalogue.
+
+## Procedural 3D Grand Prix (experimental preview)
+
+A separate no-AI Blender renderer lives in race_blender.py. It builds an original stylized 3D circuit, three detailed sports cars, track furniture, lighting, a start/finish gantry, and animated racing lines with speed differences for overtaking. It does not change the approved drawing tutorial engine or the daily Buffer schedule.
+
+- Local quick preview: blender -b -t 2 --python race_blender.py -- --preview
+- Cloud quick preview: push a change to feature/cartoon-car-race; the dedicated GitHub Actions workflow renders a 480x854, 12fps, 12-second MP4 and uploads the MP4 plus grand_prix.blend.
+- Full master (manual workflow only): choose full_render=true; this renders 1080x1920, 60fps, 60 seconds.
+- No Buffer/TikTok publishing is performed by this workflow. The race remains manual-preview-only until the video has been visually reviewed and approved.
+
+The preview contains the starting grid, 3-2-1-GO launch, race action and chequered finish. The manual full master is 60 seconds at 1080x1920/60fps. The workflow also uploads a six-frame contact sheet for quick visual inspection. A successful FFmpeg/ffprobe check verifies technical properties only; inspect the actual video before approval.
