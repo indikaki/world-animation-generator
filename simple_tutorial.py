@@ -192,45 +192,7 @@ def bird():
       P("Body sheen","M 248 372 C 279 290 355 252 424 253 C 356 276 300 324 275 391 Z",2,"#f4d49b","body",0),
     ],["Draw the bird's rounded body","Add its wings, tail and beak","Finish the feet and friendly face"]
 
-
-def race():
-    parts=[
-      P("Circuit surface","M 82 164 C 82 145 98 132 118 132 L 910 132 C 930 132 946 148 946 168 L 946 692 C 946 712 930 728 910 728 L 118 728 C 98 728 82 712 82 692 Z",0,"#394953","track",0),
-      P("Circuit outer line","M 118 146 L 910 146 Q 932 146 932 168 L 932 692 Q 932 714 910 714 L 118 714 Q 96 714 96 692 L 96 168 Q 96 146 118 146 Z",0,None,"track",7),
-      P("Lane divider upper","M 112 350 L 920 350",0,None,"track",5),
-      P("Lane divider lower","M 112 530 L 920 530",0,None,"track",5),
-      P("Finish line","M 838 155 L 838 704",0,None,"track",8),
-    ]
-    for y in (350,530):
-        for x in range(135,835,92):
-            parts.append(P("Lane dash",f"M {x} {y} L {x+48} {y}",0,None,"track",5))
-    for row in range(8):
-        for col in range(2):
-            x=827+col*12; y=170+row*64
-            color="#f8f6ed" if (row+col)%2==0 else "#263944"
-            parts.append(P("Finish checker",f"M {x} {y} L {x+12} {y} L {x+12} {y+32} L {x} {y+32} Z",0,color,"track",0))
-    def car(prefix,x,y,body,glass,accent):
-        g="race_"+prefix
-        def path(name,d,stage,fill=None,group=g,width=5):
-            parts.append(P(name,d,stage,fill,group,width))
-        path(prefix+" spoiler",f"M {x+22} {y+42} L {x+22} {y+15} L {x+57} {y+15} L {x+57} {y+39} Z",1,accent)
-        path(prefix+" body",f"M {x+5} {y+72} C {x+10} {y+51} {x+31} {y+43} {x+63} {y+40} L {x+91} {y+13} C {x+101} {y+5} {x+143} {y+5} {x+155} {y+17} L {x+184} {y+43} L {x+207} {y+49} Q {x+219} {y+54} {x+219} {y+69} L {x+216} {y+83} L {x+8} {y+83} Z",1,body,g,7)
-        path(prefix+" windshield",f"M {x+82} {y+39} L {x+101} {y+17} Q {x+108} {y+12} {x+122} {y+14} L {x+140} {y+39} Z",2,glass)
-        path(prefix+" rear window",f"M {x+147} {y+39} L {x+132} {y+15} Q {x+144} {y+15} {x+153} {y+24} L {x+171} {y+41} Z",2,glass)
-        path(prefix+" racing stripe",f"M {x+10} {y+57} Q {x+89} {y+51} {x+203} {y+58} L {x+205} {y+65} Q {x+95} {y+59} {x+8} {y+65} Z",2,accent,g,0)
-        path(prefix+" front light",f"M {x+193} {y+52} Q {x+207} {y+52} {x+212} {y+59} L {x+194} {y+59} Z",2,"#fff1c6")
-        path(prefix+" rear light",f"M {x+8} {y+55} L {x+21} {y+52} L {x+22} {y+62} L {x+8} {y+62} Z",2,"#ffddd1")
-        for label,cx in (("front",x+169),("rear",x+49)):
-            wheel_group=g+"_spoke_"+label
-            path(prefix+" "+label+" tyre",f"M {cx-23} {y+82} C {cx-23} {y+66} {cx-11} {y+58} {cx} {y+58} C {cx+15} {y+58} {cx+24} {y+69} {cx+23} {y+83} C {cx+22} {y+98} {cx+10} {y+105} {cx-4} {y+103} C {cx-17} {y+102} {cx-24} {y+94} {cx-23} {y+82} Z",2,"#26333b",g,5)
-            path(prefix+" "+label+" hub",f"M {cx-10} {y+82} C {cx-10} {y+75} {cx-5} {y+71} {cx} {y+71} C {cx+7} {y+71} {cx+11} {y+76} {cx+10} {y+83} C {cx+9} {y+90} {cx+4} {y+93} {cx-2} {y+92} C {cx-8} {y+91} {cx-11} {y+87} {cx-10} {y+82} Z",2,"#dbe3df",g,3)
-            path(prefix+" "+label+" spokes",f"M {cx} {y+72} L {cx} {y+92} M {cx-9} {y+82} L {cx+9} {y+82} M {cx-7} {y+75} L {cx+7} {y+89} M {cx+7} {y+75} L {cx-7} {y+89}",2,None,wheel_group,3)
-    car("red",120,205,"#e75e58","#b9e3ec","#fff1d5")
-    car("blue",300,385,"#4e9fd0","#d4edf0","#f8d77c")
-    car("gold",480,565,"#e9b84f","#c9e6ec","#fff2d3")
-    return parts,["Draw the racing circuit","Sketch three streamlined race cars","Add windows, wheels and racing details"]
-
-CATALOG={"race":("Grand Prix Showdown",race), "whale":("Little whale",whale),"snail":("Garden snail",snail),
+CATALOG={"whale":("Little whale",whale),"snail":("Garden snail",snail),
          "turtle":("Sea turtle",turtle),"jellyfish":("Jellyfish",jellyfish),
          "ladybug":("Ladybug",ladybug),"octopus":("Little octopus",octopus),"bird":("Little bird",bird)}
 
@@ -274,15 +236,6 @@ def motion(topic,p,group,t):
         if group=="wing":p=rotate(p,(420,355),.28*math.sin(TAU*t/1.35)*fade)
         if group=="tail":p=rotate(p,(270,455),.07*a)
         p[:,1]+=7*math.sin(t*2.2)*fade
-    elif group.startswith("race_"):
-        lane=group.split("_")[1]
-        speed={"red":30,"blue":25,"gold":20}[lane]
-        if "_spoke_" in group:
-            wheel_x={"red":120+169,"blue":300+169,"gold":480+169}[lane] if "front" in group else {"red":120+49,"blue":300+49,"gold":480+49}[lane]
-            wheel_y={"red":205+82,"blue":385+82,"gold":565+82}[lane]
-            p=rotate(p,(wheel_x,wheel_y),-t*5)
-        p[:,0]+=speed*t
-        p[:,1]+=2.5*math.sin(t*5+(0 if lane=="red" else 1.2 if lane=="blue" else 2.4))*fade
     return p
 
 def variant(parts,edition,topic):
@@ -303,14 +256,10 @@ def variant(parts,edition,topic):
         result.append((part,fill,sx,sy))
     return result
 
-MANUAL_ONLY_TOPICS={"race"}
-
 def choose_topic(used):
     used={x.casefold() for x in used}
     for edition in range(1,100000):
         for key,(title,_) in CATALOG.items():
-            if key in MANUAL_ONLY_TOPICS:
-                continue
             name=title if edition==1 else f"{title} – design {edition}"
             if name.casefold() not in used and f"simple:{key}:{edition}" not in used:
                 return key,edition,name
@@ -369,7 +318,7 @@ def render(topic,edition,title,output="video.mp4",preview=False):
     color_page=page("Colour your completed drawing",4)
     final_page=page("Your drawing is complete!",4,True)
     anim_page=page({"whale":"Watch the whale swim","turtle":"Watch the turtle paddle","snail":"Watch the snail crawl",
-                    "jellyfish":"Watch the tentacles float","ladybug":"Watch its wings and legs move","octopus":"Watch all eight arms move","bird":"Watch the bird flap its wings","race":"The Grand Prix is underway!"}[topic],5)
+                    "jellyfish":"Watch the tentacles float","ladybug":"Watch its wings and legs move","octopus":"Watch all eight arms move","bird":"Watch the bird flap its wings"}[topic],5)
     paper=np.array(ImageColor.getrgb(PAPER),dtype=np.uint8)
     ink_rgb=ImageColor.getrgb(INK)
     def canvas():
