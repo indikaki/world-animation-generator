@@ -141,6 +141,28 @@ def render(index, output='video.mp4'):
         proc.stdin.write(im.tobytes())
     proc.stdin.close()
     if proc.wait(): raise SystemExit("Render failed")
-    open("caption.txt","w").write(f"Discover {name}! #Drawing #Education #Animation")\n    open("selected_topic.txt","w").write(name)
+    open("caption.txt","w").write(f"Discover {name}! #Drawing #Education #Animation")
+    open("selected_topic.txt","w").write(name)
 if __name__=="__main__":
-    render(int(sys.argv[1]))
+    import argparse, json
+    from pathlib import Path
+    parser=argparse.ArgumentParser(description="Universal procedural drawing catalog")
+    parser.add_argument("--index",default="auto",help="catalog index or auto for next unused design")
+    parser.add_argument("--output",default="video.mp4")
+    parser.add_argument("--list",action="store_true")
+    args=parser.parse_args()
+    if args.list:
+        for i,(name,_,motion) in enumerate(CAT):
+            print(f"{i}: {name} ({motion})")
+        raise SystemExit(0)
+    used=set(json.loads(Path("world_history.json").read_text())) if Path("world_history.json").exists() else set()
+    if args.index=="auto":
+        available=[i for i,(name,_,_) in enumerate(CAT) if name not in used]
+        if not available:
+            raise SystemExit("All catalog designs have been used; add new designs before repeating.")
+        index=available[0]
+    else:
+        index=int(args.index)
+        if not 0<=index<len(CAT):
+            raise SystemExit(f"Index must be between 0 and {len(CAT)-1}")
+    render(index,args.output)
