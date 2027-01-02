@@ -224,7 +224,7 @@ def race():
             wheel_group=g+"_spoke_"+label
             path(prefix+" "+label+" tyre",f"M {cx-23} {y+82} C {cx-23} {y+66} {cx-11} {y+58} {cx} {y+58} C {cx+15} {y+58} {cx+24} {y+69} {cx+23} {y+83} C {cx+22} {y+98} {cx+10} {y+105} {cx-4} {y+103} C {cx-17} {y+102} {cx-24} {y+94} {cx-23} {y+82} Z",2,"#26333b",g,5)
             path(prefix+" "+label+" hub",f"M {cx-10} {y+82} C {cx-10} {y+75} {cx-5} {y+71} {cx} {y+71} C {cx+7} {y+71} {cx+11} {y+76} {cx+10} {y+83} C {cx+9} {y+90} {cx+4} {y+93} {cx-2} {y+92} C {cx-8} {y+91} {cx-11} {y+87} {cx-10} {y+82} Z",2,"#dbe3df",g,3)
-            path(prefix+" "+label+" spokes",f"M {cx} {y+72} L {cx} {y+92} M {cx-9} {y+82} L {cx+9} {y+82} M {cx-7} {y+75} L {cx+7} {y+89} M {cx+7} {y+75} L {cx-7} {y+89}",2,"#dbe3df",wheel_group,3)
+            path(prefix+" "+label+" spokes",f"M {cx} {y+72} L {cx} {y+92} M {cx-9} {y+82} L {cx+9} {y+82} M {cx-7} {y+75} L {cx+7} {y+89} M {cx+7} {y+75} L {cx-7} {y+89}",2,None,wheel_group,3)
     car("red",120,205,"#e75e58","#b9e3ec","#fff1d5")
     car("blue",300,385,"#4e9fd0","#d4edf0","#f8d77c")
     car("gold",480,565,"#e9b84f","#c9e6ec","#fff2d3")
