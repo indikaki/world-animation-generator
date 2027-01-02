@@ -280,7 +280,6 @@ def main():
     scene.render.filepath="//frame_"
     scene.render.threads_mode="FIXED"
     scene.render.threads=2 if preview else 4
-    scene.eevee.taa_render_samples=16 if preview else 32 if hasattr(scene,"eevee") else 32
     scene.render.image_settings.color_mode="RGB"
     scene.world.color=(.12,.12,.12)
     scene.render.image_settings.file_format="PNG"
