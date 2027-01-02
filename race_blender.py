@@ -327,7 +327,7 @@ def main():
     cam=bpy.context.object
     cam.name="Vertical aerial broadcast camera"
     cam.data.type="ORTHO"
-    cam.data.ortho_scale=27.0
+    cam.data.ortho_scale=15.5
     bpy.context.scene.camera=cam
     cam.rotation_euler=(0,0,0)
 
@@ -345,7 +345,7 @@ def main():
     fill.data.size=10
 
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_WORKBENCH" if preview else "BLENDER_EEVEE"
+    scene.render.engine="BLENDER_WORKBENCH" if preview else ("BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE")
     if preview:
         shade=scene.display.shading
         shade.light="STUDIO"
