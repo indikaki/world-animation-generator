@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Compile renderer before installing Blender
+        run: python -m py_compile race_blender.py
       - name: Install free rendering tools
         run: |
           sudo apt-get update -qq
