@@ -34,7 +34,7 @@ Do not route scheduled or published videos through `world_catalog.py` or `scene_
 A separate no-AI Blender renderer lives in race_blender.py. It builds an original stylized 3D circuit, three detailed sports cars, track furniture, lighting, a start/finish gantry, and animated racing lines with speed differences for overtaking. It does not change the approved drawing tutorial engine or the daily Buffer schedule.
 
 - Local quick preview: blender -b -t 2 --python race_blender.py -- --preview
-- Cloud quick preview: push a change to feature/cartoon-car-race; the dedicated GitHub Actions workflow renders a 720x1280, 24fps, 12-second MP4 and uploads the MP4 plus grand_prix.blend.
+- Cloud quick preview: push a change to feature/cartoon-car-race; the dedicated GitHub Actions workflow renders a 480x854, 12fps, 12-second MP4 and uploads the MP4 plus grand_prix.blend.
 - Full master (manual workflow only): choose full_render=true; this renders 1080x1920, 60fps, 60 seconds.
 - No Buffer/TikTok publishing is performed by this workflow. The race remains manual-preview-only until the video has been visually reviewed and approved.
 
