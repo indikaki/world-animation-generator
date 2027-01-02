@@ -194,7 +194,7 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
 def main():
     a=args()
     preview=a.preview or not a.full
-    width,height,fps,duration=(720,1280,24,12) if preview else (1080,1920,60,60)
+    width,height,fps,duration=(480,854,12,12) if preview else (1080,1920,60,60)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for datablocks in (bpy.data.meshes,bpy.data.curves,bpy.data.materials,bpy.data.cameras,bpy.data.lights):
