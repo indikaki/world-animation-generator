@@ -2,12 +2,12 @@ name: Daily cartoon renders and TikTok queue
 on:
   push:
     branches: [main]
-    paths: ['simple_tutorial.py', '.github/workflows/render.yml']
+    paths: ['simple_tutorial.py', 'world_catalog.py', '.github/workflows/render.yml']
   workflow_dispatch:
     inputs:
       topic:
         type: choice
-        options: [auto, whale, snail, turtle, jellyfish, ladybug, octopus, reference, flower, rabbit, rocket, rain]
+        options: [auto, catalog, whale, snail, turtle, jellyfish, ladybug, octopus, reference, flower, rabbit, rocket, rain]
         default: auto
       queue:
         description: 'Queue in Buffer for TikTok (off = preview only)'
@@ -37,7 +37,7 @@ jobs:
       - run: pip install Pillow numpy cairosvg opencv-python-headless
       - name: Render
         env:
-          TOPIC: ${{ github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale' || inputs.topic || 'auto' }}
+          TOPIC: ${{ github.event_name == 'schedule' && 'catalog' || (github.event_name == 'push' && github.event.head_commit.message != 'Queue upgraded cartoon once' && 'whale') || inputs.topic || 'auto' }}
         run: |
           if [ "$TOPIC" = auto ]; then
             python simple_tutorial.py
@@ -66,11 +66,11 @@ jobs:
             outline.png
             reference.png
             reference_source.json
-            tutorial_timeline.json
+            tutorial_timeline.json\n            selected_topic.txt
       - name: Validate video
         run: ffmpeg -v error -xerror -i video.mp4 -f null -
       - name: Premium technical quality gate
-        if: env.QUEUE == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
+        if: env.QUEUE == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.topic == 'reference' || inputs.topic == 'auto' || inputs.topic == 'catalog' || contains(fromJSON('["whale","snail","turtle","jellyfish","ladybug","octopus"]'), inputs.topic)
         run: python quality_gate.py video.mp4
       - name: Reserve unique topic before publishing
         if: env.QUEUE == 'true' && github.run_attempt == 1
