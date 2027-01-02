@@ -57,14 +57,14 @@ jobs:
           fi
           ffmpeg -v error -xerror -i "$VIDEO" -f null -
           python - "$VIDEO" "$EXPECTED_W" "$EXPECTED_H" "$EXPECTED_FPS" "$EXPECTED_DURATION" <<'PY'
-          import json, subprocess, sys
+          import json, subprocess, sys\n          from fractions import Fraction
           path,w,h,fps,duration=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),float(sys.argv[5])
           data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",path]))
           video=next(s for s in data["streams"] if s["codec_type"]=="video")
           actual=float(data["format"]["duration"])
           assert (video["width"],video["height"])==(w,h), (video["width"],video["height"])
           assert video["codec_name"]=="h264", video["codec_name"]
-          assert eval(video["r_frame_rate"])==fps, video["r_frame_rate"]
+          assert Fraction(video["r_frame_rate"])==fps, video["r_frame_rate"]
           assert abs(actual-duration)<0.25, actual
           print(f"PASS: {path}: {w}x{h}, {fps}fps, {actual:.2f}s")
           PY
