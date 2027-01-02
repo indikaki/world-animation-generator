@@ -152,10 +152,10 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
     parent(cube(name+" rear deck",(0,-1.12,.82),(1.5,.7,.18),paint,.1))
     parent(cube(name+" cockpit canopy",(0,-.05,1.02),(1.25,1.5,.42),glass,.24))
     parent(cube(name+" roof highlight",(0,-.06,1.245),(.72,.76,.035),accent,.06))
-    parent(cube(name+" front splitter",(0,1.72,.42),(2.02,.20,.11),black,.04))
+    parent(cube(name+" front splitter",(0,1.72,.42),(2.02,.20,.11),rubber,.04))
     parent(cube(name+" front wing",(0,1.53,.54),(2.2,.12,.10),accent,.035))
     parent(cube(name+" rear wing",(0,-1.72,.95),(2.12,.18,.12),accent,.045))
-    parent(cube(name+" rear diffuser",(0,-1.55,.35),(1.55,.30,.12),black,.035))
+    parent(cube(name+" rear diffuser",(0,-1.55,.35),(1.55,.30,.12),rubber,.035))
     # Sculpted side pods, mirrors and aerodynamic details.
     for side in (-1,1):
         parent(cube(name+" side pod",(side*.78,-.05,.59),(.34,1.75,.30),paint,.13))
@@ -188,7 +188,7 @@ def car(name, paint, accent, glass, rubber, metal, start, speed, lane):
     parent(cylinder(name+" helmet",(0,.18,1.26),.22,.26,accent,(0,0,0),32))
     # Cockpit safety halo and a visible driver visor.
     parent(cube(name+" cockpit halo",(0,.02,1.34),(1.12,.10,.09),metal,.04))
-    parent(cube(name+" driver visor",(0,.31,1.37),(.34,.06,.12),black,.035))
+    parent(cube(name+" driver visor",(0,.31,1.37),(.34,.06,.12),rubber,.035))
     return {"root":root,"start":start,"speed":speed,"lane":lane,"name":name,"wheels":wheels}
 
 def main():
