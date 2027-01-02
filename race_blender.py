@@ -366,8 +366,8 @@ def main():
         shade=scene.display.shading
         shade.light="STUDIO"
         shade.color_type="MATERIAL"
-        shade.show_shadows=True
-        shade.show_cavity=True
+        shade.show_shadows=False
+        shade.show_cavity=False
         shade.cavity_type="BOTH"
         shade.show_specular_highlight=True
         shade.background_type="WORLD"
