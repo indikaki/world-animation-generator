@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import argparse, json, math, random, subprocess, re
 import numpy as np
+import cv2
+from PIL import ImageColor
 from PIL import Image, ImageDraw, ImageFont
 
 W,H,FPS=1080,1920,30
@@ -58,92 +60,119 @@ def sample_path(path):
         else: raise ValueError(op)
     return np.asarray(pts,dtype=float)
 
-# Original designs; each part remains recognizable without colour.
+# Every design is an original, hand-authored, recognizable organic silhouette.
+# Decorative highlights are revealed during coloring, not fake construction lines.
 def whale():
     return [
-      P("Tail flukes","M 675 344 C 730 330 754 289 754 235 C 792 246 826 270 836 304 C 855 271 881 250 917 247 C 910 315 874 355 824 370 C 785 385 742 389 690 384 Z",1,"#528fbf","tail"),
-      P("Rounded body","M 100 356 C 100 222 227 165 382 172 C 526 177 626 248 701 331 C 723 350 726 377 694 397 C 621 459 526 506 384 519 C 226 534 104 486 100 356 Z",0,"#72b6d7"),
-      P("Belly curve","M 120 407 C 185 471 320 491 436 475 C 544 461 614 427 687 390 C 631 458 521 507 384 519 C 255 535 150 495 120 407 Z",2,"#d2edf1","body",4),
-      P("Flipper","M 420 377 C 446 385 486 429 484 465 C 457 497 407 473 377 427 C 369 410 390 384 420 377 Z",1,"#4e98c4","flipper"),
-      P("Eye","M 215 312 C 208 298 218 282 233 286 C 248 289 252 306 243 317 C 236 327 221 324 215 312 Z",2,"#283c47","body",3),
-      P("Smile","M 137 365 C 155 382 179 383 195 367",2,None,"body",4),
-      P("Cheek","M 258 349 C 266 340 280 342 285 351 C 289 362 272 369 262 363 C 258 360 256 355 258 349 Z",2,"#f1abaf","body",2),
-      P("Belly mark","M 187 458 C 237 482 297 487 345 483",2,None,"body",3),
-    ],["Draw the whale's body","Add the tail and flipper","Draw the face and belly"]
+      P("Far flipper","M 408 475 C 427 474 475 493 496 531 C 513 568 478 583 449 567 C 422 551 401 513 408 475 Z",1,"#348bbc"),
+      P("Tail flukes","M 748 300 C 733 277 702 238 714 207 C 740 211 774 238 789 265 C 814 229 853 213 898 187 C 913 182 923 189 918 211 C 907 259 870 293 825 307 C 805 315 789 325 781 339 Z",1,"#49aadb","tail"),
+      P("Whale silhouette","M 142 386 C 118 274 173 175 275 149 C 380 121 478 180 557 245 C 616 293 654 329 701 326 C 733 324 752 300 764 270 C 789 283 794 311 787 343 C 770 421 700 481 619 514 C 516 556 385 563 273 523 C 191 495 149 446 142 386 Z",0,"#43b4df"),
+      P("Cream underside","M 164 427 C 217 485 306 498 407 495 C 535 491 665 454 752 386 C 719 452 667 491 611 515 C 510 557 385 561 274 523 C 224 506 184 470 164 427 Z",2,"#f0f5ed","body",5),
+      P("Near flipper","M 474 429 C 515 432 543 467 573 491 C 604 516 622 545 591 553 C 544 564 487 535 466 492 C 452 466 455 444 474 429 Z",1,"#3298cf","flipper",6),
+      P("Mouth","M 184 409 C 215 426 255 431 288 418 C 279 452 248 471 217 460 C 196 453 188 430 184 409 Z",2,"#24354d","body",5),
+      P("Tongue","M 208 450 C 218 437 245 436 260 445 C 246 460 226 460 208 450 Z",2,"#ff9eaa","body",0),
+      P("Shiny eye","M 272 335 C 273 307 294 290 315 293 C 341 297 351 321 344 345 C 337 370 314 381 293 372 C 278 365 270 351 272 335 Z",2,"#172c48","body",5),
+      P("Eye sparkle","M 291 316 C 296 307 312 306 317 316 C 321 328 309 336 301 333 C 292 330 287 324 291 316 Z",2,"#ffffff","body",0),
+      P("Cheek","M 353 387 C 370 379 391 386 392 399 C 391 410 365 415 352 403 C 346 398 347 392 353 387 Z",2,"#f3a9b5","body",0),
+      P("Belly crease","M 283 511 C 320 526 382 536 428 535",2,None,"body",3),
+      P("Belly crease two","M 292 490 C 336 510 386 514 433 513",2,None,"body",3),
+      P("Back sheen","M 173 287 C 200 202 264 169 334 171 C 408 175 468 210 515 248 C 438 205 370 189 321 196 C 250 195 208 229 173 287 Z",2,"#91dff0","body",0),
+      P("Flipper sheen","M 481 459 C 513 469 546 509 567 520 C 539 514 508 497 481 459 Z",2,"#78ccea","flipper",0),
+    ],["Draw the whale's smooth outer body","Draw its flukes and flippers","Add the belly, eyes and smile"]
 
 def turtle():
     return [
-      P("Back flipper","M 603 410 C 669 424 720 472 706 528 C 660 542 613 505 580 454 Z",1,"#73ad78","back"),
-      P("Shell","M 188 392 C 194 258 310 197 466 207 C 607 214 691 313 673 414 C 631 499 312 511 188 392 Z",0,"#c8a75a"),
-      P("Head","M 648 335 C 687 276 767 270 814 314 C 861 363 819 413 765 417 C 729 419 698 403 656 410 Z",1,"#8dc88b"),
-      P("Front flipper","M 535 424 C 576 441 584 514 547 571 C 502 596 466 555 484 511 C 489 467 507 441 535 424 Z",1,"#70b781","front"),
-      P("Tail","M 190 390 C 145 365 125 375 110 395 C 146 424 169 431 197 428 Z",1,"#8dc88b"),
-      P("Shell pattern","M 295 250 C 340 232 407 236 440 258 C 467 307 452 361 415 385 C 367 387 310 365 279 330 C 273 297 282 270 295 250 Z",2,"#e3bd69","body",4),
-      P("Shell seam","M 440 258 C 492 246 542 264 578 300 C 591 346 557 375 511 391 C 470 389 445 366 443 347",2,None,"body",4),
-      P("Eye","M 774 328 C 759 317 747 332 752 345 C 758 359 781 353 783 340 C 784 335 780 330 774 328 Z",2,"#283c47","body",3),
-      P("Smile","M 789 376 C 800 387 811 386 819 377",2,None,"body",3),
-    ],["Draw the curved shell","Add the head and flippers","Finish the shell and face"]
+      P("Far front flipper","M 550 353 C 575 309 643 265 688 271 C 716 280 710 298 687 322 C 653 357 614 382 572 394 Z",1,"#438e78","back"),
+      P("Far rear flipper","M 263 421 C 233 460 198 489 165 471 C 148 457 171 428 194 407 C 213 389 231 383 254 380 Z",1,"#58a889","back"),
+      P("Short tail","M 207 410 C 164 393 125 399 110 425 C 145 440 180 436 213 428 Z",1,"#70b8a1"),
+      P("Head and neck","M 622 342 C 663 336 686 299 737 282 C 790 263 836 289 845 329 C 855 371 817 403 775 403 C 721 402 699 427 651 442 Z",1,"#70bf9d"),
+      P("Domed shell","M 194 400 C 175 319 230 226 332 197 C 458 162 604 203 657 287 C 694 348 677 405 640 440 C 562 499 320 505 213 441 C 201 429 195 415 194 400 Z",0,"#bd9d54"),
+      P("Shell rim","M 209 401 C 314 445 515 455 656 390 C 649 422 636 437 610 452 C 495 506 313 493 224 449 C 215 443 207 430 209 401 Z",2,"#e0c37c","body",5),
+      P("Rear flipper","M 286 445 C 278 484 240 531 203 534 C 180 527 174 506 190 483 C 214 451 234 429 267 419 Z",1,"#62b597","back"),
+      P("Front flipper","M 563 414 C 607 425 615 469 598 504 C 579 543 542 577 504 581 C 481 575 485 553 498 532 C 515 501 522 464 532 438 Z",1,"#65b89b","front"),
+      P("Central scute","M 323 247 C 358 219 422 211 469 240 C 502 264 519 318 490 353 C 467 386 406 398 360 376 C 314 355 294 289 323 247 Z",2,"#e7c77c","body",5),
+      P("Back shell seam","M 323 247 C 286 249 246 276 229 311 C 239 345 264 375 300 391 L 360 376",2,None,"body",4),
+      P("Front shell seam","M 469 240 C 521 236 563 254 590 286 C 608 314 608 343 591 363 L 490 353",2,None,"body",4),
+      P("Lower shell seam","M 406 390 Q 405 424 390 442",2,None,"body",4),
+      P("Eye","M 770 315 C 786 299 807 315 804 335 C 800 351 778 354 768 341 C 762 332 763 321 770 315 Z",2,"#193746","body",3),
+      P("Eye glint","M 776 318 C 781 309 794 311 794 320 C 794 329 780 330 776 318 Z",2,"#ffffff","body",0),
+      P("Smile","M 785 367 Q 807 383 828 364",2,None,"body",4),
+      P("Shell light","M 252 282 C 310 213 396 201 463 216 C 384 221 318 247 273 290 Z",2,"#f4d999","body",0),
+    ],["Draw the domed shell","Add the head, tail and flippers","Draw shell plates and face"]
 
 def snail():
     return [
-      P("Body","M 142 478 C 220 453 258 422 339 419 C 484 416 608 446 664 385 C 677 364 676 313 719 296 C 781 273 826 315 818 377 C 810 443 786 492 708 512 C 568 546 300 541 175 527 C 137 523 126 495 142 478 Z",0,"#e6a77b"),
-      P("Shell","M 252 432 C 195 336 234 202 373 166 C 502 133 641 204 655 334 C 668 435 595 478 482 480 C 398 482 306 470 252 432 Z",1,"#e3b25a","shell"),
-      P("Spiral","M 480 424 C 567 420 605 354 578 286 C 544 214 422 207 363 266 C 310 320 337 391 410 395 C 471 397 510 347 478 305 C 450 271 393 286 394 330 C 395 353 416 360 433 345",1,None,"shell",5),
-      P("Left feeler","M 731 307 C 717 271 694 240 670 222",2,None,"feelers",5),
-      P("Right feeler","M 774 300 C 791 264 816 240 839 222",2,None,"feelers",5),
-      P("Left tip","M 658 219 Q 665 202 679 211 Q 695 219 679 234 Q 664 241 658 219 Z",2,"#e6a77b","feelers",3),
-      P("Right tip","M 829 222 Q 834 205 851 213 Q 864 225 848 236 Q 835 240 829 222 Z",2,"#e6a77b","feelers",3),
-      P("Eye","M 755 340 Q 745 326 734 340 Q 731 354 744 357 Q 759 355 755 340 Z",2,INK,"body",3),
-      P("Smile","M 771 381 Q 789 396 804 380",2,None,"body",4),
-    ],["Draw the snail's soft body","Draw the shell and spiral","Add feelers, eye and smile"]
+      P("Soft foot and neck","M 126 493 C 193 464 258 411 334 412 C 470 410 561 448 629 391 C 658 366 650 315 677 282 C 704 247 755 249 784 282 C 813 315 804 358 787 398 C 768 457 723 504 657 522 C 490 554 295 542 162 530 C 135 527 120 515 126 493 Z",0,"#82c6a3"),
+      P("Foot line","M 146 515 C 275 529 512 540 645 514",2,None,"body",4),
+      P("Shell","M 255 433 C 202 352 212 247 293 188 C 369 130 486 132 563 193 C 646 259 647 368 586 429 C 521 487 360 490 275 450 Z",1,"#e8ad57","shell"),
+      P("Shell spiral","M 485 428 C 566 400 586 315 543 248 C 495 177 374 186 323 248 C 275 308 311 391 383 402 C 454 414 516 358 488 300 C 463 254 394 257 375 298 C 359 332 393 362 421 341",1,None,"shell",6),
+      P("Shell reflected light","M 273 284 C 288 219 350 176 421 172 C 366 195 318 231 290 286 Z",2,"#fbe0a1","shell",0),
+      P("Left feeler","M 693 271 C 678 241 658 213 640 195",2,None,"feelers",6),
+      P("Right feeler","M 754 267 C 769 228 792 203 818 183",2,None,"feelers",6),
+      P("Left sensing tip","M 628 192 C 629 179 644 172 654 180 C 670 189 653 208 641 207 C 633 206 627 202 628 192 Z",2,"#82c6a3","feelers",4),
+      P("Right sensing tip","M 807 185 C 808 172 825 167 835 177 C 845 188 827 201 818 198 C 809 196 806 190 807 185 Z",2,"#82c6a3","feelers",4),
+      P("Eye","M 744 307 C 739 291 722 288 713 301 C 702 318 719 339 735 330 C 745 325 748 316 744 307 Z",2,"#213b46","body",4),
+      P("Eye glint","M 718 305 Q 729 295 733 306 Q 735 318 723 319 Q 715 315 718 305 Z",2,"#ffffff","body",0),
+      P("Smile","M 749 370 Q 766 383 783 367",2,None,"body",4),
+      P("Cheek","M 694 352 C 687 340 709 333 720 344 C 730 355 707 362 694 352 Z",2,"#ed9ca9","body",0),
+    ],["Draw the snail's curved body","Draw its shell and spiral","Add feelers and face"]
 
 def jellyfish():
-    return [
-      P("Left tentacle","M 323 375 C 301 442 351 473 329 537 C 306 597 331 636 352 662",1,None,"tentacle0",7),
-      P("Middle left tentacle","M 404 385 C 453 459 375 494 416 566 C 442 605 414 646 409 680",1,None,"tentacle1",7),
-      P("Middle right tentacle","M 500 385 C 465 457 523 514 495 575 C 474 616 515 650 530 670",1,None,"tentacle2",7),
-      P("Right tentacle","M 586 375 C 647 445 559 493 608 552 C 637 594 605 624 606 654",1,None,"tentacle3",7),
-      P("Bell","M 206 352 C 209 224 311 151 458 150 C 607 148 723 254 718 352 C 703 388 647 405 607 387 C 550 418 513 411 460 393 C 409 416 359 412 313 387 C 279 405 223 389 206 352 Z",0,"#c7a8e6"),
-      P("Left eye","M 377 305 C 361 289 342 306 350 323 C 357 339 381 331 382 315 Z",2,INK,"body",3),
-      P("Right eye","M 565 305 C 549 289 530 306 538 323 C 545 339 569 331 570 315 Z",2,INK,"body",3),
-      P("Smile","M 429 341 Q 459 368 489 341",2,None,"body",4),
-      P("Bell highlight","M 294 267 C 335 224 393 204 437 206",2,None,"body",3),
-    ],["Draw the jellyfish bell","Add the four flowing tentacles","Finish the face and highlight"]
+    parts=[]
+    for i,(x,shift) in enumerate([(310,-32),(395,18),(482,-8),(564,21),(640,30)]):
+        y=625+18*math.sin(i*1.8)
+        d=f"M {x-13} 365 C {x-30} 443 {x+shift-25} 467 {x-13} 510 C {x+5} 555 {x+shift-20} {y-42} {x+shift} {y} C {x+shift+19} {y-26} {x+40} 558 {x+15} 505 C {x+7} 461 {x+40} 410 {x+15} 370 Z"
+        parts.append(P(f"Tentacle {i+1}",d,1,"#b798d8",f"tentacle{i}",4))
+    parts += [
+      P("Soft bell","M 206 345 C 203 218 305 144 457 145 C 614 144 724 237 717 345 C 711 378 671 393 628 385 C 582 419 536 401 493 391 C 437 420 390 403 344 391 C 298 406 245 388 220 367 C 212 360 208 352 206 345 Z",0,"#bca2e2"),
+      P("Bell rim","M 214 342 C 300 369 364 365 460 359 C 549 353 641 372 713 339 C 708 380 666 393 628 385 C 582 419 536 401 493 391 C 437 420 390 403 344 391 C 298 406 245 388 220 367 Z",2,"#eed6ee","body",4),
+      P("Left eye","M 342 280 C 348 260 373 260 382 276 C 389 294 378 313 360 313 C 345 312 337 293 342 280 Z",2,"#273851","body",4),
+      P("Right eye","M 530 280 C 536 260 561 260 570 276 C 577 294 566 313 548 313 C 533 312 525 293 530 280 Z",2,"#273851","body",4),
+      P("Left glint","M 351 275 Q 361 265 368 276 Q 371 287 359 288 Q 348 285 351 275 Z",2,"#ffffff","body",0),
+      P("Right glint","M 539 275 Q 549 265 556 276 Q 559 287 547 288 Q 536 285 539 275 Z",2,"#ffffff","body",0),
+      P("Smile","M 430 320 Q 458 348 484 320",2,None,"body",5),
+      P("Bell light","M 246 272 C 291 188 378 168 426 169 C 363 187 308 221 273 273 Z",2,"#eadcf8","body",0),
+    ]
+    return parts,["Draw the soft bell","Add the flowing tentacles","Finish its face and bell rim"]
 
 def ladybug():
-    return [
-      P("Left top leg","M 326 300 C 275 275 244 284 209 262",1,None,"leg0",7),
-      P("Left middle leg","M 285 385 C 230 378 194 408 160 393",1,None,"leg1",7),
-      P("Left lower leg","M 310 474 C 268 498 245 531 209 533",1,None,"leg2",7),
-      P("Right top leg","M 622 300 C 677 275 708 284 743 262",1,None,"leg3",7),
-      P("Right middle leg","M 659 385 C 714 378 750 408 785 393",1,None,"leg4",7),
-      P("Right lower leg","M 632 474 C 677 498 700 531 740 533",1,None,"leg5",7),
-      P("Head","M 355 226 C 354 143 418 107 472 109 C 541 113 591 159 589 230 Z",1,"#344857"),
-      P("Left wing","M 473 220 C 372 202 280 271 272 389 C 266 490 359 566 473 560 Z",0,"#e56a5e","wingL"),
-      P("Right wing","M 473 220 C 575 202 666 271 674 389 C 680 490 587 566 473 560 Z",0,"#e56a5e","wingR"),
+    legs=[]
+    for i,(a,b,c,d) in enumerate([(320,300,208,262),(285,385,160,393),(314,468,212,535),(626,300,743,262),(660,385,785,393),(632,468,740,535)]):
+        mid=(a+c)/2
+        legs.append(P(f"Leg {i+1}",f"M {a} {b} Q {mid} {b-18} {mid-8 if i<3 else mid+8} {(b+d)/2} Q {c+12 if i<3 else c-12} {d+3} {c} {d}",1,None,f"leg{i}",9))
+    return legs+[
+      P("Head","M 352 238 C 336 170 385 112 461 110 C 534 104 598 157 590 236 C 554 265 391 267 352 238 Z",1,"#344857"),
+      P("Abdomen","M 473 223 C 331 205 270 294 274 405 C 278 515 369 587 473 582 C 585 584 670 512 674 405 C 678 295 606 207 473 223 Z",0,"#3b4b50"),
+      P("Left elytron","M 473 218 C 378 205 301 262 278 345 C 259 424 286 487 340 535 C 380 570 430 586 473 569 C 464 464 464 325 473 218 Z",0,"#e66556","wingL",6),
+      P("Right elytron","M 473 218 C 568 205 645 262 668 345 C 687 424 660 487 606 535 C 566 570 516 586 473 569 C 482 464 482 325 473 218 Z",0,"#ee785d","wingR",6),
       P("Left antenna","M 418 130 Q 396 83 367 76",1,None,"body",5),
       P("Right antenna","M 530 130 Q 554 83 583 76",1,None,"body",5),
-      P("Left upper spot","M 343 311 Q 368 290 389 312 Q 410 336 386 356 Q 360 370 340 350 Q 327 331 343 311 Z",2,INK,"wingL",3),
-      P("Left lower spot","M 365 435 Q 392 415 411 445 Q 422 470 396 485 Q 367 495 350 471 Q 341 450 365 435 Z",2,INK,"wingL",3),
-      P("Right upper spot","M 603 311 Q 578 290 557 312 Q 536 336 560 356 Q 586 370 606 350 Q 619 331 603 311 Z",2,INK,"wingR",3),
-      P("Right lower spot","M 581 435 Q 554 415 535 445 Q 524 470 550 485 Q 579 495 596 471 Q 605 450 581 435 Z",2,INK,"wingR",3),
+      P("Left upper spot","M 335 306 C 352 286 383 293 396 315 C 410 342 389 362 365 360 C 338 358 323 330 335 306 Z",2,"#26394a","wingL",3),
+      P("Left lower spot","M 365 435 Q 392 415 411 445 Q 422 470 396 485 Q 367 495 350 471 Q 341 450 365 435 Z",2,"#26394a","wingL",3),
+      P("Right upper spot","M 611 306 C 594 286 563 293 550 315 C 536 342 557 362 581 360 C 608 358 623 330 611 306 Z",2,"#26394a","wingR",3),
+      P("Right lower spot","M 581 435 Q 554 415 535 445 Q 524 470 550 485 Q 579 495 596 471 Q 605 450 581 435 Z",2,"#26394a","wingR",3),
       P("Eye left","M 425 166 Q 406 160 405 178 Q 408 193 425 186 Q 439 177 425 166 Z",2,"#fff6e9","body",3),
       P("Eye right","M 519 166 Q 538 160 539 178 Q 536 193 519 186 Q 505 177 519 166 Z",2,"#fff6e9","body",3),
-    ],["Draw the two curved wings","Add the head, legs and feelers","Add spots and eyes"]
+      P("Wing sheen","M 304 354 C 319 279 383 241 440 239 C 384 262 346 297 320 365 Z",2,"#f5ab8f","wingL",0),
+      P("Wing sheen right","M 642 354 C 627 279 563 241 506 239 C 562 262 600 297 626 365 Z",2,"#f8b29c","wingR",0),
+    ],["Draw the shaped wing covers","Add head, legs and antennae","Draw the spots and eyes"]
 
 def octopus():
     out=[]
-    for i,c in enumerate([270,325,385,445,505,565,625,680]):
-        # Eight separately bending arms with curved, tapered tips.
-        end=c+(i-3.5)*28; y=570+int(27*math.cos(i*1.6))
-        d=f"M {c-27} 365 C {c-35} 443 {end-65} {y-70} {end-28} {y} C {end-4} {y+31} {end+35} {y+13} {end+35} {y-15} C {end+5} {y-2} {c+30} 444 {c+27} 373 Z"
-        out.append(P(f"Arm {i+1}",d,1,"#d28fae",f"arm{i}",4))
+    for i,c in enumerate([278,332,386,440,494,548,602,656]):
+        end=c+(i-3.5)*41;y=570+int(42*math.cos(i*1.45))
+        d=f"M {c-34} 352 C {c-40} 423 {end-73} {y-60} {end-29} {y} C {end-8} {y+27} {end+47} {y+11} {end+38} {y-24} C {end+20} {y-5} {c+40} 437 {c+32} 355 Z"
+        out.append(P(f"Arm {i+1}",d,1,"#c8759f",f"arm{i}",5))
     out += [
-      P("Head","M 235 348 C 216 206 318 128 468 130 C 626 132 720 225 701 348 C 682 420 260 420 235 348 Z",0,"#e5a4c1"),
-      P("Left eye","M 375 289 Q 351 271 345 294 Q 342 316 364 320 Q 386 314 375 289 Z",2,INK,"body",3),
-      P("Right eye","M 563 289 Q 539 271 533 294 Q 530 316 552 320 Q 574 314 563 289 Z",2,INK,"body",3),
-      P("Smile","M 420 344 Q 462 382 504 344",2,None,"body",4)]
-    return out,["Draw the rounded head","Draw eight flowing arms","Finish the eyes and smile"]
+      P("Head silhouette","M 228 339 C 210 223 299 127 439 118 C 583 99 704 183 718 303 C 730 390 670 430 561 435 C 444 444 331 428 267 389 C 243 375 231 359 228 339 Z",0,"#dc90bc"),
+      P("Left eye","M 339 301 C 332 278 353 261 375 268 C 393 275 397 297 383 313 C 365 329 347 320 339 301 Z",2,"#26354c","body",4),
+      P("Right eye","M 538 301 C 531 278 552 261 574 268 C 592 275 596 297 582 313 C 564 329 546 320 538 301 Z",2,"#26354c","body",4),
+      P("Left glint","M 351 282 Q 363 272 370 285 Q 371 298 359 299 Q 348 294 351 282 Z",2,"#ffffff","body",0),
+      P("Right glint","M 550 282 Q 562 272 569 285 Q 570 298 558 299 Q 547 294 550 282 Z",2,"#ffffff","body",0),
+      P("Smile","M 426 349 Q 461 386 499 348",2,None,"body",5),
+      P("Head sheen","M 260 263 C 291 186 374 146 437 144 C 377 164 310 211 284 266 Z",2,"#f2bad7","body",0),
+    ]
+    return out,["Draw the octopus head","Add eight curved arms","Finish the eyes and smile"]
 
 CATALOG={"whale":("Little whale",whale),"snail":("Garden snail",snail),
          "turtle":("Sea turtle",turtle),"jellyfish":("Jellyfish",jellyfish),
@@ -159,8 +188,8 @@ def motion(topic,p,group,t):
     fade=min(1,t/1.0); a=math.sin(TAU*t/1.8)*fade
     p=p.copy(); x,y=p[:,0].copy(),p[:,1].copy()
     if topic=="whale":
-        if group=="tail":p=rotate(p,(700,366),.19*a)
-        if group=="flipper":p=rotate(p,(420,396),.16*math.sin(TAU*t/2.2)*fade)
+        if group=="tail":p=rotate(p,(778,310),.16*a)
+        if group=="flipper":p=rotate(p,(477,445),.16*math.sin(TAU*t/2.2)*fade)
         p[:,0]+=28*math.sin(t*1.1)*fade
         p[:,1]+=19*math.sin(t*1.6)*fade
     elif topic=="turtle":
@@ -223,11 +252,25 @@ def render(topic,edition,title,output="video.mp4",preview=False):
         q=sample_path(p.path)
         q[:,0]=480+(q[:,0]-480)*sx;q[:,1]=380+(q[:,1]-380)*sy
         data.append((p,q,fill))
-    # The drawing order differs from the final layer order, which keeps joints
-    # under their proper bodies instead of double outlines.
+    # Follow only lines that remain visible in the completed drawing.
+    # Hidden attachment edges (beneath the body or a fin) never appear as
+    # confusing construction marks. Colour-only shine shapes are excluded.
+    coverage=np.zeros((AH,AW),np.uint8)
+    visible=[]
+    for part,q,fill in reversed(data):
+        if part.width>0:
+            coords=np.clip(np.rint(q).astype(np.int32),[0,0],[AW-1,AH-1])
+            clear=coverage[coords[:,1],coords[:,0]]==0
+            limits=np.flatnonzero(np.diff(np.r_[False,clear,False]))
+            segments=[q[a:b] for a,b in zip(limits[::2],limits[1::2]) if b-a>=3]
+            visible.insert(0,(part,segments))
+        if fill and part.width>0:
+            mask=np.zeros((AH,AW),np.uint8)
+            cv2.fillPoly(mask,[np.rint(q).astype(np.int32)],255)
+            coverage|=cv2.erode(mask,np.ones((3,3),np.uint8))
     stages=[];clock=0.
     for index,label in enumerate(labels):
-        items=[(p,q) for p,q,_ in data if p.stage==index]
+        items=[(p,q) for p,segments in visible if p.stage==index for q in segments]
         lengths=[np.linalg.norm(np.diff(q,axis=0),axis=1).sum() for _,q in items]
         # 160–200 pixels/s on large contours, at least ten seconds per stage.
         draw=max(10.,sum(lengths)/200)
@@ -254,32 +297,59 @@ def render(topic,edition,title,output="video.mp4",preview=False):
     final_page=page("Your drawing is complete!",4,True)
     anim_page=page({"whale":"Watch the whale swim","turtle":"Watch the turtle paddle","snail":"Watch the snail crawl",
                     "jellyfish":"Watch the tentacles float","ladybug":"Watch its wings and legs move","octopus":"Watch all eight arms move"}[topic],5)
-    def line(d,q,width,color=INK):
-        if len(q)>=2:d.line([tuple(v) for v in q],fill=color,width=width,joint="curve")
-    def finished(t=None,alpha=1.):
-        im=Image.new("RGB",(AW,AH),PAPER);d=ImageDraw.Draw(im)
+    paper=np.array(ImageColor.getrgb(PAPER),dtype=np.uint8)
+    ink_rgb=ImageColor.getrgb(INK)
+    def canvas():
+        return np.broadcast_to(paper,(AH,AW,3)).copy()
+    def line(d,q,width,color=ink_rgb):
+        if width>0 and len(q)>=2:
+            cv2.polylines(d,[np.rint(q).astype(np.int32)],False,color,width,cv2.LINE_AA)
+    def fill_shape(art,q,fill,shade=True):
+        xy=np.rint(q).astype(np.int32)
+        x0=max(0,int(xy[:,0].min())-2);x1=min(AW,int(xy[:,0].max())+3)
+        y0=max(0,int(xy[:,1].min())-2);y1=min(AH,int(xy[:,1].max())+3)
+        if x1<=x0 or y1<=y0:return
+        h,w=y1-y0,x1-x0
+        mask=np.zeros((h,w),np.uint8)
+        cv2.fillPoly(mask,[xy-np.array([x0,y0])],255,lineType=cv2.LINE_AA)
+        base=np.array(ImageColor.getrgb(fill),dtype=np.float32)
+        if shade and w*h>1700 and 65<base.mean()<222:
+            yy,xx=np.ogrid[0:1:complex(0,h),0:1:complex(0,w)]
+            tone=.12-.27*(.75*yy+.25*xx)
+            rgb=np.clip(base+(np.maximum(tone,0)[...,None]*(255-base))+(np.minimum(tone,0)[...,None]*base),0,255)
+        else:rgb=base
+        a=mask.astype(np.float32)[...,None]/255.
+        art[y0:y1,x0:x1]=np.round(art[y0:y1,x0:x1]*(1-a)+rgb*a).astype(np.uint8)
+    def finished(t=None):
+        art=canvas()
         for part,q,fill in data:
             if t is not None:q=motion(topic,q,part.group,t)
-            if fill:
-                from PIL import ImageColor
-                a=np.array(ImageColor.getrgb(PAPER));b=np.array(ImageColor.getrgb(fill))
-                fc=tuple(np.round(a+(b-a)*alpha).astype(int))
-                d.polygon([tuple(v) for v in q],fill=fc)
-            line(d,q,part.width)
-        # A subtle water spout is a new animation event, not a drawing shortcut.
+            if fill:fill_shape(art,q,fill,shade=part.width>0)
+            line(art,q,part.width)
         if t is not None and topic=="whale":
             phase=t%3.5
             if .1<phase<1.5:
-                for i in range(4):
+                for i in range(5):
                     u=(phase-.1)/1.4
-                    xx=352+(i-1.5)*30*u
-                    yy=166-110*math.sin(math.pi*u)-i*7
-                    d.ellipse((xx-5,yy-9,xx+5,yy+9),fill="#78bbd9")
-        return im
-    outline=Image.new("RGB",(AW,AH),PAPER);od=ImageDraw.Draw(outline)
-    for s in stages:
-        for part,q in s["items"]:line(od,q,part.width)
-    outline.save("outline.png");finished().save("reference.png")
+                    xx=325+(i-2)*26*u+28*math.sin(t*1.1)*min(1,t)
+                    yy=152-85*math.sin(math.pi*u)-i*6+19*math.sin(t*1.6)*min(1,t)
+                    cv2.ellipse(art,(round(xx),round(yy)),(5,8),i*15,0,360,(104,192,226),-1,cv2.LINE_AA)
+        return Image.fromarray(art)
+    outline_array=canvas()
+    for stage in stages:
+        for part,q in stage["items"]:line(outline_array,q,part.width)
+    outline=Image.fromarray(outline_array)
+    final=finished()
+    outline.save("outline.png");final.save("reference.png")
+    final_array=np.asarray(final,dtype=np.float32)
+    # Gradual diagonal colour wash: preserve the line artwork until the
+    # corresponding area is coloured, then reveal its clean original fills.
+    yy,xx=np.mgrid[0:AH,0:AW]
+    ramp=.56*yy/(AH-1)+.44*xx/(AW-1)
+    outline_float=outline_array.astype(np.float32)
+    def color_wash(progress):
+        a=np.clip((progress*1.18-ramp)/.18,0,1)[...,None]
+        return Image.fromarray(np.round(outline_float*(1-a)+final_array*a).astype(np.uint8))
     preview_at={int((s["draw_end"]+1)*FPS) for s in stages}|{int((color_end+1)*FPS),int((animation_start+3)*FPS),frames-1}
     proc=None if preview else subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-an","-c:v","libx264","-preset","veryfast","-crf","19","-threads","4","-pix_fmt","yuv420p","-movflags","+faststart",output],stdin=subprocess.PIPE)
     try:
@@ -287,7 +357,7 @@ def render(topic,edition,title,output="video.mp4",preview=False):
             if preview and frame not in preview_at:continue
             t=frame/FPS
             if t<color_start:
-                art=Image.new("RGB",(AW,AH),PAPER);d=ImageDraw.Draw(art)
+                art=canvas();d=art
                 active=next(i for i,s in enumerate(stages) if t<s["end"])
                 s=stages[active];paused=t>=s["draw_end"]
                 for old in stages[:active]:
@@ -299,16 +369,16 @@ def render(topic,edition,title,output="video.mp4",preview=False):
                     if n>=2:line(d,q[:n],p.width)
                     if 0<f<1 and n:pen=q[n-1]
                 im=headers[active][int(paused)].copy();progress=min(1,elapsed/(s["draw_end"]-s["start"]))
-                im.paste(art,ORIGIN)
+                im.paste(Image.fromarray(art),ORIGIN)
                 if pen is not None and not paused:
                     px,py=pen+ORIGIN;pd=ImageDraw.Draw(im)
                     pd.line((px,py,px+40,py-62),fill="#b08758",width=9)
                     pd.line((px,py,px+8,py-13),fill=INK,width=4)
             elif t<color_end:
                 im=color_page.copy();progress=(t-color_start)/14
-                im.paste(finished(alpha=progress),ORIGIN)
+                im.paste(color_wash(progress),ORIGIN)
             elif t<animation_start:
-                im=final_page.copy();progress=1;im.paste(finished(),ORIGIN)
+                im=final_page.copy();progress=1;im.paste(final,ORIGIN)
             else:
                 im=anim_page.copy();progress=1;im.paste(finished(t-animation_start),ORIGIN)
             d=ImageDraw.Draw(im);d.rounded_rectangle((170,1630,910,1647),radius=8,fill="#e0e5df")

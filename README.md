@@ -2,7 +2,7 @@
 
 ## Automatic easy drawing + animation
 
-Scheduled videos now use original, uncomplicated organic Bézier illustrations. Each tutorial draws the complete outline and details in three clear stages, pauses 3.5 seconds after each, colours the illustration over 14 seconds, holds the complete drawing for 4 seconds, then shows 12 seconds of articulated or flowing motion. The initial six subjects are a whale, snail, turtle, jellyfish, ladybug and octopus. After the first rotation, the engine uses distinct numbered designs with varied proportions and colours. History reserves unique designs before Buffer enqueue. No paid APIs or outside art.
+Scheduled videos now use original, recognizable anatomy-inspired cartoon shapes with organic Bézier curves, tapered fins/limbs, gradient shading and highlights. Each tutorial reveals only the visible completed outline and details (hidden attachment edges are omitted) in three clear stages, pauses 3.5 seconds after each, colours the illustration over 14 seconds, holds the complete drawing for 4 seconds, then shows 12 seconds of articulated or flowing motion. The initial six subjects are a whale, snail, turtle, jellyfish, ladybug and octopus. After the first rotation, the engine uses distinct numbered designs with varied proportions and colours. History reserves unique designs before Buffer enqueue. No paid APIs or outside art.
 
 A push to main changing `simple_tutorial.py` triggers a whale render for review without publishing. Manual runs can also select a subject. Daily schedule and Buffer channel setup remain unchanged.
 
